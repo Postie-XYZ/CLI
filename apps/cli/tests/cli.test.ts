@@ -221,7 +221,7 @@ test('draft attachment upload and message attachment download handle binary file
 
     const dlCap = captureIo()
     const dlCode = await runCli(
-      ['mail', 'messages', 'attachment', 'download', 'msg_1', 'att_1', '--workspace', 'ws_1', '--out', downloadPath],
+      ['mail', 'messages', 'attachments', 'get', 'msg_1', 'att_1', '--workspace', 'ws_1', '--out', downloadPath],
       {
         io: dlCap.io,
         env: { POSTIE_TOKEN: 'sk_test_123', POSTIE_API_URL: 'https://api.example.test' },

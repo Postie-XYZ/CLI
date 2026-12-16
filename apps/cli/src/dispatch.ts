@@ -22,22 +22,22 @@ type DispatchOperationId = Extract<ApiOperationId, `${string}Dispatch${string}`>
 export const DISPATCH_MULTI_OPERATION_COMMANDS: readonly string[] = ['dispatch upload']
 
 export const DISPATCH_COMMANDS: Record<DispatchOperationId, CommandSpec> = {
-  listDispatchSpaces: define({ command: 'dispatch spaces', operationId: 'listDispatchSpaces', summary: 'List your Dispatch spaces: your own first, then shared ones.' }),
+  listDispatchSpaces: define({ command: 'dispatch spaces list', operationId: 'listDispatchSpaces', summary: 'List your Dispatch spaces: your own first, then shared ones.' }),
   listDispatchItems: define({ command: 'dispatch list', operationId: 'listDispatchItems', summary: 'List or search files and folders, Trash, or files shared with you.', optional: ['space', 'folder', 'q', 'trash', 'shared', 'limit', 'cursor'] }),
   resolveDispatchPath: define({ command: 'dispatch resolve', operationId: 'resolveDispatchPath', summary: 'Find the ID and kind of a file or folder by absolute path.', args: ['remotePath'], optional: ['space'] }),
   getDispatchItem: define({ command: 'dispatch info', operationId: 'getDispatchItem', summary: 'Show one file or folder: where it is, size, checksum and versions.', args: ['itemId'], optional: ['space'] }),
   getDispatchPreview: define({ command: 'dispatch view', operationId: 'getDispatchPreview', summary: 'Open a file in the browser (a link that works for 5 minutes).', args: ['itemId'], optional: ['space', 'no-browser'] }),
   getDispatchDownload: define({ command: 'dispatch download', operationId: 'getDispatchDownload', summary: 'Download a file.', args: ['itemId'], optional: ['space', 'out', 'force'] }),
-  createDispatchFolder: define({ command: 'dispatch mkdir', operationId: 'createDispatchFolder', summary: 'Create a folder.', args: ['name'], optional: ['space', 'folder'] }),
+  createDispatchFolder: define({ command: 'dispatch create-folder', operationId: 'createDispatchFolder', summary: 'Create a folder.', args: ['name'], optional: ['space', 'folder'] }),
   startDispatchUpload: define({ command: 'dispatch upload', operationId: 'startDispatchUpload', summary: 'Upload a file. A same-name file is replaced and kept as a version.', args: ['path'], optional: ['space', 'folder', 'name', 'mime-type'] }),
   signDispatchUploadParts: define({ command: 'dispatch upload', operationId: 'signDispatchUploadParts', summary: 'Upload a file (gets links for each part).', args: ['path'], optional: ['space', 'folder', 'name', 'mime-type'] }),
   completeDispatchUpload: define({ command: 'dispatch upload', operationId: 'completeDispatchUpload', summary: 'Upload a file (saves it once every part is sent).', args: ['path'], optional: ['space', 'folder', 'name', 'mime-type'] }),
-  abortDispatchUpload: define({ command: 'dispatch uploads abort', operationId: 'abortDispatchUpload', summary: 'Cancel an unfinished upload and free its space.', args: ['sessionId'] }),
+  abortDispatchUpload: define({ command: 'dispatch abort-upload', operationId: 'abortDispatchUpload', summary: 'Cancel an unfinished upload and free its space.', args: ['sessionId'] }),
   trashDispatchItems: define({ command: 'dispatch trash', operationId: 'trashDispatchItems', summary: 'Move files or folders to Trash.', args: ['itemId...'] }),
   restoreDispatchItems: define({ command: 'dispatch restore', operationId: 'restoreDispatchItems', summary: 'Restore files or folders from Trash.', args: ['itemId...'] }),
-  listDispatchShareLinks: define({ command: 'dispatch share list', operationId: 'listDispatchShareLinks', summary: 'List a file\'s share links.', args: ['itemId'] }),
-  createDispatchShareLink: define({ command: 'dispatch share create', operationId: 'createDispatchShareLink', summary: 'Make a share link (shown once).', args: ['itemId'], required: ['access'], optional: ['space', 'days', 'to', 'password-stdin'] }),
-  revokeDispatchShareLink: define({ command: 'dispatch share revoke', operationId: 'revokeDispatchShareLink', summary: 'Turn off a share link.', args: ['linkId'] }),
+  listDispatchShareLinks: define({ command: 'dispatch share-links list', operationId: 'listDispatchShareLinks', summary: 'List a file\'s share links.', args: ['itemId'] }),
+  createDispatchShareLink: define({ command: 'dispatch share-links create', operationId: 'createDispatchShareLink', summary: 'Make a share link (shown once).', args: ['itemId'], required: ['access'], optional: ['space', 'days', 'to', 'password-stdin'] }),
+  revokeDispatchShareLink: define({ command: 'dispatch share-links revoke', operationId: 'revokeDispatchShareLink', summary: 'Turn off a share link.', args: ['linkId'] }),
 }
 
 export interface DispatchCommandContext {
@@ -636,13 +636,13 @@ async function share(ctx: DispatchCommandContext): Promise<number> {
     writeSuccess(ctx.io, ctx.mode, { data: res.data, requestId: res.requestId })
     return EXIT_CODES.ok
   }
-  throw invalidInput('Use "postie dispatch share list|create|revoke".')
+  throw invalidInput('Use "postie dispatch share-links list|create|revoke".')
 }
 
 /** Runs one `postie dispatch …` command, or returns null when the subcommand is unknown. */
 export async function runDispatchCommand(ctx: DispatchCommandContext): Promise<number | null> {
   const sub = ctx.args[0]
-  if (sub === 'spaces') {
+  if (sub === 'spaces' && ctx.args[1] === 'list') {
     const res = await ctx.client.requestJson<Array<{ id: string; kind: string; name: string; role: string; usedBytes: number; quotaBytes: number }>>({
       method: 'GET',
       path: await ctx.wsPath('/dispatch/spaces'),
@@ -694,7 +694,7 @@ export async function runDispatchCommand(ctx: DispatchCommandContext): Promise<n
   }
   if (sub === 'download') return download(ctx)
   if (sub === 'upload') return upload(ctx)
-  if (sub === 'mkdir') {
+  if (sub === 'create-folder') {
     const name = requireArg(ctx.args, 1, 'name')
     const folderId = await resolveFolder(ctx)
     const res = await ctx.client.requestJson<{ id: string; name: string }>({
@@ -705,14 +705,14 @@ export async function runDispatchCommand(ctx: DispatchCommandContext): Promise<n
     writeSuccess(ctx.io, ctx.mode, { data: res.data, requestId: res.requestId, human: () => `Created ${res.data.name}/ as ${res.data.id}` })
     return EXIT_CODES.ok
   }
-  if (sub === 'uploads' && ctx.args[1] === 'abort') {
-    const sessionId = requireArg(ctx.args, 2, 'sessionId')
+  if (sub === 'abort-upload') {
+    const sessionId = requireArg(ctx.args, 1, 'sessionId')
     const res = await ctx.client.requestJson({ method: 'POST', path: await ctx.wsPath(`/dispatch/uploads/${encodeURIComponent(sessionId)}/abort`) })
     writeSuccess(ctx.io, ctx.mode, { data: res.data, requestId: res.requestId })
     return EXIT_CODES.ok
   }
   if (sub === 'trash') return bulk(ctx, 'trash')
   if (sub === 'restore') return bulk(ctx, 'restore')
-  if (sub === 'share') return share(ctx)
+  if (sub === 'share-links') return share(ctx)
   return null
 }
