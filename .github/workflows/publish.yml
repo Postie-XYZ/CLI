@@ -17,8 +17,9 @@ permissions:
 
 jobs:
   publish:
-    name: Publish postie-cli to npm
+    name: Stage postie-cli on npm
     runs-on: ubuntu-latest
+    environment: npm-publish
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,7 +39,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run check
       - run: node scripts/smoke-pack.mjs
-      - name: Publish to npm (Trusted Publishing OIDC)
+      - name: Stage release on npm (Trusted Publishing OIDC)
         if: github.event_name == 'push' || inputs.dry_run == false
         working-directory: apps/cli
-        run: npm publish --provenance --access public
+        run: npm stage publish --provenance --access public
