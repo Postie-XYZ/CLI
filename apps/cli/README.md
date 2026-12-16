@@ -230,7 +230,7 @@ Only these three commands support `--dry-run`. It takes no value and wins over `
 
 | Preview | Checked | Still unknown |
 | --- | --- | --- |
-| Send | Mailbox and sender access, recipient syntax, subject, delivery mode and local attachment sizes. Requires Mail read and send access. With write access, the compose preview receives only the mailbox, sender and recipients. | Delivery, body rules, draft contents and final acceptance. An empty banner result cannot confirm rule evaluation. |
+| Send | Mailbox and sender access, recipient syntax, subject, delivery mode and local attachment sizes. Requires Mail read and send access. With write access, the outgoing-rules preview receives only the mailbox, sender and recipients. | Delivery, body rules, draft contents and final acceptance. An empty banner result cannot confirm rule evaluation. |
 | Upload | Local file size and readability, destination and likely creation or replacement. Requires Dispatch read and add access. | Final quota and availability. An ID-only folder with more results may leave the name conflict unknown. |
 | Share | Item, audience, sharing permission and expiry limit. Paths also require Dispatch read access. | Password, access-specific policy and final publication. |
 
@@ -336,7 +336,7 @@ This index highlights common options. Run any command with `--help` for all requ
 | Auth | `auth login [--no-browser]`, `auth import --token-stdin`, `auth status`, `auth list [--check]`, `auth use <profile> [--workspace ID]`, `auth logout` |
 | Mailboxes & reads | `mail mailboxes list`, `mail messages list`, `mail messages get <id>`, `mail messages batch-get <id>...`, `mail messages attachment download <msgId> <attId> --out <path>`, `mail messages reply-context <id>`, `mail labels list`, `mail signatures list`, `mail recipients list`, `mail outbox list`, `mail outbox get <id>` |
 | Actions | `mail actions run`, `mail actions undo <token>`, `mail actions mark-all-read`, `mail actions snooze`, `mail actions unsnooze`, `mail messages delete-forever <id> --confirm --yes` |
-| Drafts & compose | `mail drafts list`, `mail drafts get <id>`, `mail drafts save`, `mail drafts discard <id>`, `mail drafts attachments add\|get\|remove`, `mail compose preview` |
+| Drafts | `mail drafts list`, `mail drafts get <id>`, `mail drafts save`, `mail drafts discard <id>`, `mail drafts attachments add\|get\|remove` |
 | Sending | `mail send (--dry-run \| --yes) [--attach PATH]... [--signature ID] [--plain] [--operation-id <id>] [--immediate]`, `mail sends get <operationId>`, `mail sends cancel <operationId>`, `mail outbox retry <outboxId>` |
 | Dispatch | `dispatch spaces`, `dispatch list`, `dispatch resolve`, `dispatch info ID_OR_PATH`, `dispatch view ID_OR_PATH`, `dispatch download ID_OR_PATH`, `dispatch upload PATH [--dry-run]`, `dispatch mkdir`, `dispatch uploads abort`, `dispatch trash`, `dispatch restore`, `dispatch share list`, `dispatch share create ID_OR_PATH --access ACCESS [--dry-run]`, `dispatch share revoke` (see [Dispatch files](#dispatch-files)) |
 

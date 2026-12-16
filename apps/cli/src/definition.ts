@@ -116,7 +116,6 @@ const examples: Record<string, string[]> = {
   'mail drafts save': ['--mailbox mb_123 --subject "Meeting notes"'],
   'mail drafts attachments add': ['draft_123 --file report.pdf'],
   'mail drafts attachments get': ['draft_123 att_123 --out report.pdf'],
-  'mail compose preview': ['--mailbox mb_123 --from me@example.com --to team@example.com'],
   'mail send': ['--dry-run --mailbox me@example.com --from me@example.com --to team@example.com', '--yes --mailbox mb_123 --from me@example.com --to team@example.com --subject Hello --body "Hi there"'],
   'dispatch list': ['--folder /Reports --fields id,name --all', '--shared --limit 25'],
   'dispatch info': ['/Reports/2026/report.pdf'],
@@ -321,7 +320,7 @@ export function define({ command, operationId, summary, args = [], required = []
       }),
   ].join(' ')
   const samples = examples[command] ?? [positional.map((a) => argumentsByName[a.name][1]).join(' ')]
-  const writesServer = operation?.method === 'POST' && !['mail messages batch-get', 'mail compose preview'].includes(command)
+  const writesServer = operation?.method === 'POST' && !['mail messages batch-get'].includes(command)
   const conditionalPermissions = {
     ...(command === 'mail send' ? { attach: API_OPERATIONS.find(op => op.operationId === 'addDraftAttachment')?.permission } : {}),
     ...(local.includes('mailbox') ? { mailboxAddress: 'mail:read' } : {}),

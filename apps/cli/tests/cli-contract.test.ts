@@ -2,8 +2,7 @@ import './isolate-home.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { API_OPERATIONS } from '@postie-internal/client/contract'
-import { ALL_COMMANDS, OPERATION_COMMANDS } from '../src/commands.ts'
-import { MULTI_OPERATION_COMMANDS } from '../src/dispatch.ts'
+import { ALL_COMMANDS, MULTI_OPERATION_COMMANDS, OPERATION_COMMANDS } from '../src/commands.ts'
 
 test('every non-session /v1 API operation has a registered CLI command', () => {
   const expectedIds = API_OPERATIONS

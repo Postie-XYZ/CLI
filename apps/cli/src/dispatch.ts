@@ -19,7 +19,7 @@ import { writeSuccess, type CliIo, type OutputMode } from '@postie-internal/cli-
 type DispatchOperationId = Extract<ApiOperationId, `${string}Dispatch${string}`>
 
 /** Commands that run several operations in turn; the only CLI commands shared by more than one operation. */
-export const MULTI_OPERATION_COMMANDS: ReadonlySet<string> = new Set(['dispatch upload'])
+export const DISPATCH_MULTI_OPERATION_COMMANDS: readonly string[] = ['dispatch upload']
 
 export const DISPATCH_COMMANDS: Record<DispatchOperationId, CommandSpec> = {
   listDispatchSpaces: define({ command: 'dispatch spaces', operationId: 'listDispatchSpaces', summary: 'List your Dispatch spaces: your own first, then shared ones.' }),
