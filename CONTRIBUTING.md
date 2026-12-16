@@ -62,4 +62,5 @@ Maintainers follow [RELEASING.md](./RELEASING.md).
 
 - Keep changes focused and include tests for behavioural regressions.
 - Update `apps/cli/README.md` and `apps/cli/CHANGELOG.md` when user-visible CLI behaviour changes.
+- Follow the [command rules](./.agents/docs/command-rules.md) when adding, moving, or renaming a command.
 - All contributions are accepted under the [Apache License, Version 2.0](./LICENSE).
