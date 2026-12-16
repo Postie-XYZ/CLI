@@ -11,6 +11,7 @@ What changed in each version of `postie`, newest first. The [README](README.md) 
 - Removed `health` and `me`. `postie doctor` checks that the server is answering, and `postie auth status` shows who the server sees as the caller.
 - Renamed commands to follow one naming pattern: `mail messages attachment download` is now `mail messages attachments get`, `dispatch spaces` is now `dispatch spaces list`, `dispatch mkdir` is now `dispatch create-folder`, `dispatch uploads abort` is now `dispatch abort-upload`, and `dispatch share list|create|revoke` is now `dispatch share-links list|create|revoke`.
 - Renamed `mail sends get|cancel` to `mail deliveries get|cancel`, so it is not mistaken for `mail send`.
+- `mail messages list --since today` shows mail received since local midnight. `--since` also accepts `yesterday` or a date such as `2026-12-01`.
 
 ## 1.0.0
 

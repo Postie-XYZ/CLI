@@ -244,3 +244,36 @@ test('a rate limit retries just the affected page. Aggregation fails cleanly at 
   assert.match(huge.json().error.message, /jsonl/)
   assert.equal(huge.json().data, undefined)
 })
+
+test('--since follows pages and stops at the first message received before local midnight', async () => {
+  const now = new Date(2026, 11, 16, 15, 30).getTime()
+  const midnight = new Date(2026, 11, 16).getTime()
+  const at = (id: string, receivedAt: number) => ({ id, subject: id, unread: false, from: { email: 'x@example.org' }, receivedAt })
+  const base = ['mail', 'messages', 'list', '--mailbox', 'mb', '--limit', '2', '--fields', 'id']
+
+  const today = await invoke([...base, '--since', 'today'], [
+    { data: [at('a', now - 1000), at('b', midnight + 5)], nextCursor: 'p2', requestId: 'r1' },
+    { data: [at('c', midnight), at('d', midnight - 1)], nextCursor: 'p3', requestId: 'r2' },
+  ], { now: () => now })
+  assert.equal(today.code, EXIT_CODES.ok, today.out)
+  assert.deepEqual(today.json().data, [{ id: 'a' }, { id: 'b' }, { id: 'c' }])
+  assert.equal(today.calls.length, 2, 'stops paging after reaching older mail')
+  assert.equal(today.calls[1].searchParams.has('since'), false, 'the date is never sent to the server')
+  assert.equal(today.json().page?.nextCursor ?? null, null)
+
+  const yesterday = await invoke([...base, '--since', 'yesterday'], [
+    { data: [at('a', midnight - 1), at('b', midnight - 86_400_001)], nextCursor: 'p2', requestId: 'r1' },
+  ], { now: () => now })
+  assert.deepEqual(yesterday.json().data, [{ id: 'a' }])
+
+  const date = await invoke([...base, '--since', '2026-12-01'], [
+    { data: [at('a', new Date(2026, 11, 1, 9).getTime()), at('b', new Date(2026, 10, 30, 23).getTime())], nextCursor: 'p2', requestId: 'r1' },
+  ], { now: () => now })
+  assert.deepEqual(date.json().data, [{ id: 'a' }])
+
+  for (const bad of [['--since', 'tomorrow'], ['--since', '2026-02-30'], ['--since', 'today', '--cursor', 'c1']]) {
+    const refused = await invoke([...base, ...bad], [], { now: () => now })
+    assert.equal(refused.code, EXIT_CODES.invalidInput, bad.join(' '))
+    assert.equal(refused.calls.length, 0)
+  }
+})

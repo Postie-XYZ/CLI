@@ -72,6 +72,7 @@ test('reject mistakes before credentials, network or stdin and suggest only unam
     ['dispatch', 'list', '--folder', '--trash'],
     ['mail', 'messages', 'get', 'x', 'y'],
     ['mail', 'messages', 'list', '--mailbox', 'mb', '--dry-run'],
+    ['mail', 'messages', 'list', '--mailbox', 'mb', '--since', 'next-week'],
   ]) {
     const result = await invoke(args, { configPath: import.meta.filename }, true)
     assert.equal(result.code, EXIT_CODES.invalidInput, args.join(' '))

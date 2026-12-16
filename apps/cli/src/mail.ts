@@ -12,6 +12,7 @@ import { define, type CommandSpec } from './definition.ts'
 import { Blocked, previewSend } from './preview.ts'
 import type { ListReader } from './lists.ts'
 import { flagAll, flagInt, flagOne, requireFlag, requirePositional, type ParsedArgs } from './args.ts'
+import { startOfDay } from './dates.ts'
 
 /** `mail send` also runs the outgoing-rules preview for --dry-run. */
 export const MAIL_MULTI_OPERATION_COMMANDS: readonly string[] = ['mail send']
@@ -19,7 +20,7 @@ export const MAIL_MULTI_OPERATION_COMMANDS: readonly string[] = ['mail send']
 export const MAIL_COMMANDS = {
   getMailCapabilities: define({ command: 'mail capabilities', operationId: 'getMailCapabilities', summary: 'Show what this credential can read, write and send.' }),
   listMailboxes: define({ command: 'mail mailboxes list', operationId: 'listMailboxes', summary: 'List readable mailboxes in a workspace.' }),
-  listMessages: define({ command: 'mail messages list', operationId: 'listMessages', summary: 'List or search messages in a mailbox.', required: ['mailbox'], optional: ['folder', 'label-id', 'label-scope', 'thread-id', 'q', 'limit', 'cursor'] }),
+  listMessages: define({ command: 'mail messages list', operationId: 'listMessages', summary: 'List or search messages in a mailbox.', required: ['mailbox'], optional: ['folder', 'label-id', 'label-scope', 'thread-id', 'q', 'since', 'limit', 'cursor'] }),
   getMessage: define({ command: 'mail messages get', operationId: 'getMessage', summary: 'Read one message body, recipients and attachments.', args: ['messageId'] }),
   getMessageBatch: define({ command: 'mail messages batch-get', operationId: 'getMessageBatch', summary: 'Read up to 25 messages at once, as originals where Postie kept them.', args: ['messageId...'] }),
   getAttachment: define({ command: 'mail messages attachments get', operationId: 'getAttachment', summary: 'Download one message attachment.', args: ['messageId', 'attachmentId'], required: ['out'], optional: ['disposition'] }),
@@ -60,6 +61,7 @@ export interface MailCommandContext {
   parsed: ParsedArgs
   agent: boolean
   auth: ResolvedAuth
+  now: () => number
   /** The --api-url flag, used to tell people how to check an unconfirmed send. */
   explicitApiUrl: string | undefined
 }
@@ -292,9 +294,10 @@ export async function runMailCommand(ctx: MailCommandContext): Promise<number | 
     if (mCmd === 'messages') {
       if (mSub === 'list') {
         const mailboxId = requireFlag(parsed, 'mailbox')
+        const since = flag('since')
         await list(await wsPath(`/mail/mailboxes/${encodeURIComponent(mailboxId)}/messages`), {
           folder: flag('folder'), labelId: flag('label-id'), labelScope: flag('label-scope'), threadId: flag('thread-id'), q: flag('q'),
-        })
+        }, undefined, since === undefined ? undefined : startOfDay(since, ctx.now()))
         return EXIT_CODES.ok
       }
       if (mSub === 'get') {
