@@ -4,14 +4,25 @@ What changed in each version of `postie`, newest first. The [README](README.md) 
 
 ## 1.0.1
 
-- Moved Mail commands (`mailboxes`, `messages`, `labels`, `signatures`, `recipients`, `outbox`, `actions`, `snooze`, `unsnooze`, `drafts`, `compose`, `send`, `sends`) under `postie mail` and removed them from the root command list.
-- Moved `mail snooze` and `mail unsnooze` to `mail actions snooze` and `mail actions unsnooze`, next to the other message actions.
-- Removed `mail compose preview`. `mail send --dry-run` runs the same outgoing-rules check.
-- Moved `capabilities` to `mail capabilities`.
-- Removed `health` and `me`. `postie doctor` checks that the server is answering, and `postie auth status` shows who the server sees as the caller.
-- Renamed commands to follow one naming pattern: `mail messages attachment download` is now `mail messages attachments get`, `dispatch spaces` is now `dispatch spaces list`, `dispatch mkdir` is now `dispatch create-folder`, `dispatch uploads abort` is now `dispatch abort-upload`, and `dispatch share list|create|revoke` is now `dispatch share-links list|create|revoke`.
-- Renamed `mail sends get|cancel` to `mail deliveries get|cancel`, so it is not mistaken for `mail send`.
+Commands are reorganised so each one has a single, predictable place. Scripts that use the old names need updating. The old names are refused as unknown commands.
+
+| 1.0.0 | 1.0.1 |
+| --- | --- |
+| `postie mailboxes`, `messages`, `labels`, `signatures`, `recipients`, `outbox`, `actions`, `drafts`, `send` | `postie mail mailboxes`, `mail messages`, and so on |
+| `postie snooze`, `postie unsnooze` | `postie mail actions snooze`, `mail actions unsnooze` |
+| `postie compose preview` | `postie mail send --dry-run` |
+| `postie sends get`, `sends cancel` | `postie mail deliveries get`, `mail deliveries cancel` |
+| `postie capabilities` | `postie mail capabilities` |
+| `postie me` | `postie auth status` |
+| `postie health` | `postie doctor` |
+| `postie messages attachment download` | `postie mail messages attachments get` |
+| `postie dispatch spaces` | `postie dispatch spaces list` |
+| `postie dispatch mkdir` | `postie dispatch create-folder` |
+| `postie dispatch uploads abort` | `postie dispatch abort-upload` |
+| `postie dispatch share list`, `create`, `revoke` | `postie dispatch share-links list`, `create`, `revoke` |
+
 - `mail messages list --since today` shows mail received since local midnight. `--since` also accepts `yesterday` or a date such as `2026-12-01`.
+- `postie --help --all` prints every command as a tree, with arguments and a short description. Add it to a group, such as `postie mail --help --all`, to see only that group.
 
 ## 1.0.0
 

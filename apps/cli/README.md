@@ -154,7 +154,7 @@ Start with `postie doctor`. It checks your profile, sign-in, server connection a
 
 ## Help
 
-Run `postie` to see top-level commands. Each group lists its immediate choices, even when it has only one. Try `postie dispatch`, then `postie dispatch share-links`, then `postie dispatch share-links create --help` for arguments, options and examples. Use `-h` or `--help` at any level without signing in. Help never runs the operation.
+Run `postie` to see top-level commands, or `postie --help --all` to see every command as a tree. `--help --all` also works on a group, such as `postie mail --help --all`. Each group lists its immediate choices, even when it has only one. Try `postie dispatch`, then `postie dispatch share-links`, then `postie dispatch share-links create --help` for arguments, options and examples. Use `-h` or `--help` at any level without signing in. Help never runs the operation.
 
 Run `postie dispatch upload --help --json` to discover arguments, options, choices, aliases, conflicts, examples, permissions and whether the command can change data. A permission describes the API requirement. Use `postie mail capabilities` to check your own Mail access. Local `postie schema` lists API operations and their CLI names without renewing a session. If the saved configuration is unreadable, its server is reported as null.
 
@@ -333,11 +333,11 @@ A CLI resume token is an opaque token tied to that exact query and account—kee
 
 ## Command reference
 
-This index highlights common options. Run any command with `--help` for all required arguments, options and examples.
+This index highlights common options. Run `postie --help --all` for the full command tree, and any command with `--help` for all required arguments, options and examples.
 
 | Group | Commands |
 | --- | --- |
-| Discovery | `workspaces list`, `schema [--remote]` |
+| Setup | `workspaces list`, `schema [--remote]`, `completion <shell>` |
 | Diagnostics | `doctor [--profile NAME] [--workspace ID]` |
 | Auth | `auth login [--no-browser]`, `auth import --token-stdin`, `auth status`, `auth list [--check]`, `auth use <profile> [--workspace ID]`, `auth logout` |
 | Mailboxes & reads | `mail capabilities`, `mail mailboxes list`, `mail messages list [--since DATE]`, `mail messages get <id>`, `mail messages batch-get <id>...`, `mail messages attachments get <msgId> <attId> --out <path>`, `mail messages reply-context <id>`, `mail labels list`, `mail signatures list`, `mail recipients list`, `mail outbox list`, `mail outbox get <id>` |

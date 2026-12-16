@@ -5,7 +5,7 @@ import { API_OPERATIONS, type ApiOperationId } from '@postie-internal/client/con
 import { define, type CommandSpec, shortUsage, validate, suggestion } from './definition.ts'
 import { completion, candidates } from './completion.ts'
 import { quote } from '@postie-internal/cli-common/terminal'
-import { formatHelp } from './help.ts'
+import { formatHelp, formatTree } from './help.ts'
 import { tryOpenBrowser } from '@postie-internal/cli-common/browser'
 import { CliError, EXIT_CODES, invalidInput } from '@postie-internal/cli-common/errors'
 import { DISPATCH_COMMANDS, DISPATCH_MULTI_OPERATION_COMMANDS, runDispatchCommand } from './dispatch.ts'
@@ -319,10 +319,11 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
 
     const wantsHelp = parsed.booleans.has('help') || parsed.booleans.has('h')
     const isGroup = found && !operation && found.topic === parsed.positionals.join(' ')
+    const tree = wantsHelp && parsed.booleans.has('all')
     if (found && (isGroup || (wantsHelp && operation))) {
       writeSuccess(io, mode, {
         data: { name: 'postie-cli', version: cliVersion(), topic: found.topic, commands: found.commands },
-        human: () => formatHelp(found.topic, found.commands, cliVersion()),
+        human: () => tree && !operation ? formatTree(found.topic, found.commands) : formatHelp(found.topic, found.commands, cliVersion()),
       })
       return EXIT_CODES.ok
     }
@@ -338,7 +339,7 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
           exitCodes: EXIT_CODES,
           commands: ALL_COMMANDS,
         },
-        human: () => formatHelp('', ALL_COMMANDS, cliVersion()),
+        human: () => tree ? formatTree('', ALL_COMMANDS) : formatHelp('', ALL_COMMANDS, cliVersion()),
       })
       return EXIT_CODES.ok
     }

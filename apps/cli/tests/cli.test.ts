@@ -617,3 +617,27 @@ test('mail actions snooze and unsnooze send targets to the snooze endpoints', as
   assert.equal(seen[1].url, 'https://api.example.test/v1/workspaces/ws_1/mail/unsnooze')
   assert.deepEqual(seen[1].body, { targets: [{ mailboxId: 'mb_1', threadId: 'th_1' }] })
 })
+
+test('--help --all prints every command under a group as a tree; JSON help is unchanged', async () => {
+  const root = captureIo({ isTTY: true })
+  assert.equal(await runCli(['--help', '--all'], { io: root.io, env: {} }), EXIT_CODES.ok)
+  const lines = root.getStdout().split('\n')
+  assert.equal(lines[0], 'postie')
+  assert.ok(lines.some((line) => /^│   │   │   └── get <messageId> <attachmentId>\s+Download one message attachment$/.test(line)), 'nested commands show their arguments')
+  assert.ok(lines.some((line) => /^└── dispatch\s+Manage files/.test(line)))
+
+  const mail = captureIo({ isTTY: true })
+  assert.equal(await runCli(['mail', '--help', '--all'], { io: mail.io, env: {} }), EXIT_CODES.ok)
+  assert.equal(mail.getStdout().split('\n')[0], 'postie mail')
+  assert.doesNotMatch(mail.getStdout(), /── (dispatch|auth|doctor)\b/)
+
+  const operation = captureIo({ isTTY: true })
+  assert.equal(await runCli(['mail', 'messages', 'list', '--help', '--all'], { io: operation.io, env: {} }), EXIT_CODES.ok)
+  assert.match(operation.getStdout(), /^Usage:/m)
+
+  const json = captureIo()
+  const plain = captureIo()
+  await runCli(['--help', '--all', '--json'], { io: json.io, env: {} })
+  await runCli(['--help', '--json'], { io: plain.io, env: {} })
+  assert.equal(json.getStdout(), plain.getStdout())
+})

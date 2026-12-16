@@ -81,6 +81,40 @@ export function formatHelp(topic: string, commands: readonly CommandSpec[], vers
     ...section('Commands', [...children]),
     ...globalHelp(new Set()),
     '',
-    `Run "${path} <command> --help" for more information.`,
+    `Run "${path} <command> --help" for more information, or "${path} --help --all" to see every command.`,
+  ].join('\n')
+}
+
+type Node = { children: Map<string, Node>; spec?: CommandSpec }
+
+/** Every command under `topic` as an indented tree, with arguments and a one-line summary. */
+export function formatTree(topic: string, commands: readonly CommandSpec[]): string {
+  const prefix = topic ? topic + ' ' : ''
+  const root: Node = { children: new Map() }
+  for (const spec of commands) {
+    let node = root
+    for (const word of spec.command.slice(prefix.length).split(' ')) {
+      if (!node.children.has(word)) node.children.set(word, { children: new Map() })
+      node = node.children.get(word)!
+    }
+    node.spec = spec
+  }
+  const rows: Array<[string, string]> = []
+  const walk = (node: Node, indent: string, words: string[]) => {
+    const entries = [...node.children]
+    entries.forEach(([word, child], index) => {
+      const last = index === entries.length - 1
+      const path = [...words, word]
+      const args = child.spec?.arguments.map((a) => `<${a.name}${a.repeatable ? '...' : ''}>`).join(' ') ?? ''
+      const summary = child.spec ? child.spec.summary.split('. ')[0] : (groups[prefix + path.join(' ')] ?? '')
+      rows.push([indent + (last ? '└── ' : '├── ') + [word, args].filter(Boolean).join(' '), summary.replace(/\.$/, '')])
+      walk(child, indent + (last ? '    ' : '│   '), path)
+    })
+  }
+  walk(root, '', [])
+  const width = Math.min(56, Math.max(...rows.map(([label]) => label.length)))
+  return [
+    ('postie ' + topic).trimEnd(),
+    ...rows.map(([label, summary]) => (summary ? label.padEnd(width) + '  ' + summary : label).trimEnd()),
   ].join('\n')
 }
