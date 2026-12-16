@@ -91,8 +91,8 @@ export const OPERATION_COMMANDS: Record<Exclude<ApiOperationId, 'signOut'>, Comm
   runMailActions: define({ command: 'mail actions run', operationId: 'runMailActions', summary: 'Run a state or folder action on messages or threads.', required: ['action'], optional: ['mailbox', 'message', 'thread', 'targets-json', 'label-id', 'source-label-id'] }),
   undoMailAction: define({ command: 'mail actions undo', operationId: 'undoMailAction', summary: 'Undo a recent bulk mail action.', args: ['undoToken'] }),
   markAllMailRead: define({ command: 'mail actions mark-all-read', operationId: 'markAllMailRead', summary: 'Mark matching unread messages in a mailbox as read.', required: ['mailbox'], optional: ['folder', 'label-id', 'q'] }),
-  snoozeMail: define({ command: 'mail snooze', operationId: 'snoozeMail', summary: 'Snooze one or more conversations until a future timestamp.', required: ['until'], optional: ['mailbox', 'message', 'thread', 'targets-json'] }),
-  unsnoozeMail: define({ command: 'mail unsnooze', operationId: 'unsnoozeMail', summary: 'Return snoozed conversations to the inbox immediately.', optional: ['mailbox', 'message', 'thread', 'targets-json'] }),
+  snoozeMail: define({ command: 'mail actions snooze', operationId: 'snoozeMail', summary: 'Snooze one or more conversations until a future timestamp.', required: ['until'], optional: ['mailbox', 'message', 'thread', 'targets-json'] }),
+  unsnoozeMail: define({ command: 'mail actions unsnooze', operationId: 'unsnoozeMail', summary: 'Return snoozed conversations to the inbox immediately.', optional: ['mailbox', 'message', 'thread', 'targets-json'] }),
   listDrafts: define({ command: 'mail drafts list', operationId: 'listDrafts', summary: 'List drafts authored by this caller.', optional: ['mailbox'] }),
   getDraft: define({ command: 'mail drafts get', operationId: 'getDraft', summary: 'Read one draft including attachment metadata.', args: ['draftId'] }),
   saveDraft: define({ command: 'mail drafts save', operationId: 'saveDraft', summary: 'Create or update a draft. Use --plain for text only.', required: ['mailbox'], optional: ['id', 'revision', 'from', 'to', 'cc', 'bcc', 'subject', 'body', 'body-file', 'body-html', 'body-html-file', 'signature', 'reply-to', 'forward-of', 'forward-source-mailbox', 'quote-include-attachments', 'plain'] }),
@@ -1110,7 +1110,7 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
         }
       }
 
-      // --- Actions & snooze ---
+      // --- Actions, including snooze ---
       if (mCmd === 'actions') {
         if (mSub === 'run') {
           const action = requireFlag(parsed, 'action')
@@ -1158,29 +1158,27 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
           writeSuccess(io, mode, { data: res.data, requestId: res.requestId })
           return EXIT_CODES.ok
         }
-      }
-
-      if (mCmd === 'snooze') {
-        const targets = buildTargets(parsed)
-        const snoozeUntil = parseEpochMs(requireFlag(parsed, 'until'), 'until')
-        const res = await client.requestJson({
-          method: 'POST',
-          path: await wsPath('/mail/snooze'),
-          body: { targets, snoozeUntil },
-        })
-        writeSuccess(io, mode, { data: res.data, requestId: res.requestId })
-        return EXIT_CODES.ok
-      }
-
-      if (mCmd === 'unsnooze') {
-        const targets = buildTargets(parsed)
-        const res = await client.requestJson({
-          method: 'POST',
-          path: await wsPath('/mail/unsnooze'),
-          body: { targets },
-        })
-        writeSuccess(io, mode, { data: res.data, requestId: res.requestId })
-        return EXIT_CODES.ok
+        if (mSub === 'snooze') {
+          const targets = buildTargets(parsed)
+          const snoozeUntil = parseEpochMs(requireFlag(parsed, 'until'), 'until')
+          const res = await client.requestJson({
+            method: 'POST',
+            path: await wsPath('/mail/snooze'),
+            body: { targets, snoozeUntil },
+          })
+          writeSuccess(io, mode, { data: res.data, requestId: res.requestId })
+          return EXIT_CODES.ok
+        }
+        if (mSub === 'unsnooze') {
+          const targets = buildTargets(parsed)
+          const res = await client.requestJson({
+            method: 'POST',
+            path: await wsPath('/mail/unsnooze'),
+            body: { targets },
+          })
+          writeSuccess(io, mode, { data: res.data, requestId: res.requestId })
+          return EXIT_CODES.ok
+        }
       }
 
       // --- Drafts & compose ---

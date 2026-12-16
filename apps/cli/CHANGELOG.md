@@ -5,6 +5,7 @@ What changed in each version of `postie`, newest first. The [README](README.md) 
 ## 1.0.1
 
 - Moved Mail commands (`mailboxes`, `messages`, `labels`, `signatures`, `recipients`, `outbox`, `actions`, `snooze`, `unsnooze`, `drafts`, `compose`, `send`, `sends`) under `postie mail` and removed them from the root command list.
+- Moved `mail snooze` and `mail unsnooze` to `mail actions snooze` and `mail actions unsnooze`, next to the other message actions.
 
 ## 1.0.0
 

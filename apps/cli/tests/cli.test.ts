@@ -580,9 +580,9 @@ test('mail commands live under "postie mail" and are not exposed at the root', a
   const mailHelp = captureIo({ isTTY: true })
   assert.equal(await runCli(['mail', '--help'], { io: mailHelp.io, env: {} }), EXIT_CODES.ok)
   const mailCommands = mailHelp.getStdout().split('Commands:\n')[1].split('\n\n')[0].split('\n').map(l => l.trim().split(' ')[0])
-  assert.deepEqual(mailCommands, ['mailboxes', 'messages', 'labels', 'signatures', 'recipients', 'outbox', 'actions', 'snooze', 'unsnooze', 'drafts', 'compose', 'send', 'sends'])
+  assert.deepEqual(mailCommands, ['mailboxes', 'messages', 'labels', 'signatures', 'recipients', 'outbox', 'actions', 'drafts', 'compose', 'send', 'sends'])
 
-  for (const removed of [['send'], ['messages', 'list'], ['mailboxes', 'list'], ['drafts', 'list']]) {
+  for (const removed of [['send'], ['messages', 'list'], ['mailboxes', 'list'], ['drafts', 'list'], ['mail', 'snooze'], ['mail', 'unsnooze']]) {
     const cap = captureIo()
     assert.equal(await runCli(removed, { io: cap.io, env: {} }), EXIT_CODES.invalidInput, removed.join(' '))
     assert.match(JSON.parse(cap.getStdout()).error.message, /^Unknown command/)
@@ -593,4 +593,24 @@ test('mail commands live under "postie mail" and are not exposed at the root', a
   const ops = JSON.parse(schemaCap.getStdout()).data.operations as Array<{ operationId: string; cliCommand: string }>
   assert.equal(ops.find((op) => op.operationId === 'sendMail')?.cliCommand, 'mail send')
   assert.equal(ops.find((op) => op.operationId === 'getMailCapabilities')?.cliCommand, 'capabilities')
+})
+
+test('mail actions snooze and unsnooze send targets to the snooze endpoints', async () => {
+  const seen: Array<{ url: string; body: Record<string, unknown> }> = []
+  const fetchImpl: typeof fetch = async (input, init) => {
+    seen.push({ url: String(input), body: JSON.parse(String(init?.body)) })
+    return jsonResponse({ data: { updated: 1 }, requestId: 'req_snooze' })
+  }
+  const env = { POSTIE_TOKEN: 'sk_test_123', POSTIE_API_URL: 'https://api.example.test' }
+  const base = ['--workspace', 'ws_1', '--mailbox', 'mb_1', '--thread', 'th_1']
+
+  const snooze = captureIo()
+  assert.equal(await runCli(['mail', 'actions', 'snooze', ...base, '--until', '2030-01-01T09:00:00Z'], { io: snooze.io, env, fetchImpl }), EXIT_CODES.ok)
+  const unsnooze = captureIo()
+  assert.equal(await runCli(['mail', 'actions', 'unsnooze', ...base], { io: unsnooze.io, env, fetchImpl }), EXIT_CODES.ok)
+
+  assert.equal(seen[0].url, 'https://api.example.test/v1/workspaces/ws_1/mail/snooze')
+  assert.deepEqual(seen[0].body, { targets: [{ mailboxId: 'mb_1', threadId: 'th_1' }], snoozeUntil: Date.parse('2030-01-01T09:00:00Z') })
+  assert.equal(seen[1].url, 'https://api.example.test/v1/workspaces/ws_1/mail/unsnooze')
+  assert.deepEqual(seen[1].body, { targets: [{ mailboxId: 'mb_1', threadId: 'th_1' }] })
 })
