@@ -73,13 +73,14 @@ interface ListOptions {
 }
 
 export function listReader({ client, io, mode, auth, resume, defaultLimit, flag, has, onInterrupt }: ListOptions) {
-  return async (path: string, filters: Query = {}, dispatchText?: (items: Row[]) => string) => {
+  /** `receivedSince` (epoch ms) follows pages of a newest-first list and stops at the first older item. */
+  return async (path: string, filters: Query = {}, dispatchText?: (items: Row[]) => string, receivedSince?: number) => {
     const dispatch = io.command === 'dispatch list'
     const fields = flag('fields')
       ?.split(',')
       .map((key) => key.trim())
     const stream = has('jsonl')
-    const all = has('all')
+    const all = has('all') || receivedSince !== undefined
     const cap = Number(flag('max-items') ?? Infinity)
     const limit = flag('limit') !== undefined ? Number(flag('limit')) : defaultLimit
     const scope = hash([auth.apiUrl, auth.kind, principal(auth), path, filters, limit])
@@ -91,6 +92,7 @@ export function listReader({ client, io, mode, auth, resume, defaultLimit, flag,
     const rows: Row[] = []
     let count = 0
     let bytes = 0
+    let reachedOlder = false
     const controller = new AbortController()
     const { signal } = controller
     const cleanup = onInterrupt(() => controller.abort(new Error('List interrupted.')))
@@ -122,6 +124,10 @@ export function listReader({ client, io, mode, auth, resume, defaultLimit, flag,
         let index = start
         for (; index < items.length && count < cap; index++) {
           const item = items[index]
+          if (receivedSince !== undefined && typeof item.receivedAt === 'number' && item.receivedAt < receivedSince) {
+            reachedOlder = true
+            break
+          }
           const row = fields
             ? Object.fromEntries(fields.filter((k) => Object.hasOwn(item, k)).map((k) => [k, item[k]]))
             : item
@@ -138,13 +144,13 @@ export function listReader({ client, io, mode, auth, resume, defaultLimit, flag,
           signal.throwIfAborted()
           count++
         }
-        if (all && count < cap && next) {
+        if (all && count < cap && next && !reachedOlder) {
           cursor = next
           continue
         }
         if (stream) return
         let token: string | undefined
-        if (index < items.length) {
+        if (index < items.length && receivedSince === undefined) {
           const id = items[index - 1].id
           if (typeof id !== 'string' || !id) throw invalidInput('Cannot resume without an item ID.')
           const value: Resume = { v: 1, scope, limit: limit ?? null, cursor: cursor ?? null, id }
@@ -152,7 +158,7 @@ export function listReader({ client, io, mode, auth, resume, defaultLimit, flag,
         }
         writeSuccess(io, mode, {
           data: dispatch ? { ...result.data, items: rows } : rows,
-          nextCursor: next,
+          nextCursor: receivedSince === undefined ? next : null,
           resume: token,
           requestId: result.requestId,
           human: () =>

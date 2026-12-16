@@ -746,7 +746,7 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
     }
 
     if (cmd === 'mail') {
-      const code = await runMailCommand({ client, io, mode, list, wsPath, resolveWorkspaceId, parsed, agent, auth, explicitApiUrl })
+      const code = await runMailCommand({ client, io, mode, list, wsPath, resolveWorkspaceId, parsed, agent, auth, explicitApiUrl, now: options.now ?? Date.now })
       if (code !== null) return code
     }
 

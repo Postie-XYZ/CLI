@@ -44,6 +44,12 @@ postie mail messages get MESSAGE_ID
 
 Lists in the terminal show copyable IDs and use stacked fields when a table would be too wide. A dash in the unread column means Postie has no read status for you. Where another page exists, the next command includes the cursor and current filters. Review search text before copying that command into shared logs.
 
+To see recent mail, add `--since today`, `--since yesterday` or `--since 2026-12-01`. Dates use your computer's time zone. The CLI follows pages until it reaches older mail, so it cannot be combined with `--cursor` or `--resume`. Add `--max-items` to cap the total.
+
+```bash
+postie mail messages list --mailbox me@example.com --since today
+```
+
 To list one label's mail, add `--label-id LABEL_ID`; `postie mail labels list --mailbox me@example.com` shows the IDs. A label includes its sublabels' mail unless you add `--label-scope direct`.
 
 `mail messages get` shows the plain text body. `mail messages batch-get` summarises each result without dumping original mail or attachment bytes. Use `--json` for complete records. Schema output stays JSON.
@@ -334,7 +340,7 @@ This index highlights common options. Run any command with `--help` for all requ
 | Discovery | `workspaces list`, `schema [--remote]` |
 | Diagnostics | `doctor [--profile NAME] [--workspace ID]` |
 | Auth | `auth login [--no-browser]`, `auth import --token-stdin`, `auth status`, `auth list [--check]`, `auth use <profile> [--workspace ID]`, `auth logout` |
-| Mailboxes & reads | `mail capabilities`, `mail mailboxes list`, `mail messages list`, `mail messages get <id>`, `mail messages batch-get <id>...`, `mail messages attachments get <msgId> <attId> --out <path>`, `mail messages reply-context <id>`, `mail labels list`, `mail signatures list`, `mail recipients list`, `mail outbox list`, `mail outbox get <id>` |
+| Mailboxes & reads | `mail capabilities`, `mail mailboxes list`, `mail messages list [--since DATE]`, `mail messages get <id>`, `mail messages batch-get <id>...`, `mail messages attachments get <msgId> <attId> --out <path>`, `mail messages reply-context <id>`, `mail labels list`, `mail signatures list`, `mail recipients list`, `mail outbox list`, `mail outbox get <id>` |
 | Actions | `mail actions run`, `mail actions undo <token>`, `mail actions mark-all-read`, `mail actions snooze`, `mail actions unsnooze`, `mail messages delete-forever <id> --confirm --yes` |
 | Drafts | `mail drafts list`, `mail drafts get <id>`, `mail drafts save`, `mail drafts discard <id>`, `mail drafts attachments add\|get\|remove` |
 | Sending | `mail send (--dry-run \| --yes) [--attach PATH]... [--signature ID] [--plain] [--operation-id <id>] [--immediate]`, `mail deliveries get <operationId>`, `mail deliveries cancel <operationId>`, `mail outbox retry <outboxId>` |

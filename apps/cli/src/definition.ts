@@ -1,5 +1,6 @@
 import { API_FOLDERS, API_MAIL_ACTIONS, API_OPERATIONS, SCHEMA_FIELDS, type ApiOperationId } from '@postie-internal/client/contract'
 import { invalidInput } from '@postie-internal/cli-common/errors'
+import { startOfDay } from './dates.ts'
 
 export const globalValues: Record<string, string> = {
   profile: 'name',
@@ -38,6 +39,7 @@ const options: Record<string, string> = {
   'source-label-id': 'Label to move mail from',
   'thread-id': 'Limit results to a conversation',
   q: 'Search text',
+  since: 'Only mail received since today, yesterday or a date (YYYY-MM-DD), in local time. Follows pages until older mail',
   out: 'Local destination path',
   disposition: 'Download as attachment or inline',
   mode: 'Choose reply, reply_all or forward',
@@ -104,7 +106,7 @@ const argumentsByName: Record<string, [string, string]> = {
 const examples: Record<string, string[]> = {
   'auth import': ['--profile work --token-stdin < key.txt'],
   'auth list': ['--check'],
-  'mail messages list': ['--mailbox mb_123 --q "meeting notes"', '--mailbox me@example.com --fields id,subject --all --max-items 50'],
+  'mail messages list': ['--mailbox me@example.com --since today', '--mailbox mb_123 --q "meeting notes"', '--mailbox me@example.com --fields id,subject --all --max-items 50'],
   'mail messages attachments get': ['msg_123 att_123 --out report.pdf'],
   'mail messages delete-forever': ['msg_123 --confirm --yes'],
   'mail labels list': ['--mailbox mb_123'],
@@ -129,6 +131,7 @@ const values: Record<string, string> = {
   space: 'ID',
   folder: 'FOLDER',
   q: 'QUERY',
+  since: 'DATE',
   out: 'PATH',
   name: 'NAME',
   'mime-type': 'TYPE',
@@ -206,6 +209,8 @@ const collections: Record<string, string[]> = {
 
 const exclusions = [
   ['cursor', 'resume'],
+  ['since', 'cursor'],
+  ['since', 'resume'],
   ['jsonl', 'json'],
   ['trash', 'shared'],
   ['body', 'body-file'],
@@ -418,6 +423,7 @@ export function validate(
       throw invalidInput(`Pass --${flag.name} only once.`)
     seen.add(flag.name)
     if (flag.required && flag.value && !list[0]) throw invalidInput(`Missing required flag --${key}.`)
+    if (key === 'since') startOfDay(list[0] ?? '', Date.now())
     if (key === 'operation-id' && (!list[0] || list[0].length > 200))
       throw invalidInput('Use an operation ID of 1 to 200 characters.')
     if (flag.choices.length && !flag.choices.includes(list[0]))
