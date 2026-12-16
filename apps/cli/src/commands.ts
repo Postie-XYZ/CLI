@@ -12,7 +12,7 @@ import { quote, clean } from '@postie-internal/cli-common/terminal'
 import { formatHelp } from './help.ts'
 import { tryOpenBrowser } from '@postie-internal/cli-common/browser'
 import { CliError, EXIT_CODES, invalidInput } from '@postie-internal/cli-common/errors'
-import { DISPATCH_COMMANDS, runDispatchCommand } from './dispatch.ts'
+import { DISPATCH_COMMANDS, DISPATCH_MULTI_OPERATION_COMMANDS, runDispatchCommand } from './dispatch.ts'
 import { PostieHttpClient } from '@postie-internal/client/http'
 import { defaultIo, isAgentMode, resolveOutputMode, writeError, writeSuccess, type CliIo } from '@postie-internal/cli-common/output'
 import {
@@ -100,8 +100,9 @@ export const OPERATION_COMMANDS: Record<Exclude<ApiOperationId, 'signOut'>, Comm
   addDraftAttachment: define({ command: 'mail drafts attachments add', operationId: 'addDraftAttachment', summary: 'Attach a local file to a draft.', args: ['draftId'], required: ['file'], optional: ['filename', 'image-size', 'mime-type'] }),
   getDraftAttachment: define({ command: 'mail drafts attachments get', operationId: 'getDraftAttachment', summary: 'Download one attachment from a draft.', args: ['draftId', 'attachmentId'], required: ['out'] }),
   removeDraftAttachment: define({ command: 'mail drafts attachments remove', operationId: 'removeDraftAttachment', summary: 'Remove an attachment from a draft.', args: ['draftId', 'attachmentId'] }),
-  previewCompose: define({ command: 'mail compose preview', operationId: 'previewCompose', summary: 'Evaluate outgoing mail rules before sending.', required: ['mailbox', 'from'], optional: ['to', 'cc', 'bcc'] }),
   sendMail: define({ command: 'mail send', operationId: 'sendMail', summary: 'Preview with --dry-run or send with --yes and retry protection.', required: ['yes', 'mailbox', 'from'], optional: ['to', 'cc', 'bcc', 'subject', 'body', 'body-file', 'body-html', 'body-html-file', 'reply-to', 'forward-of', 'forward-source-mailbox', 'quote-include-attachments', 'draft-id', 'draft-version', 'attach', 'signature', 'plain', 'operation-id', 'immediate'] }),
+  // `mail send --dry-run` runs the outgoing-rules preview.
+  previewCompose: define({ command: 'mail send', operationId: 'previewCompose', summary: 'Preview with --dry-run or send with --yes and retry protection.', required: ['yes', 'mailbox', 'from'], optional: ['to', 'cc', 'bcc', 'subject', 'body', 'body-file', 'body-html', 'body-html-file', 'reply-to', 'forward-of', 'forward-source-mailbox', 'quote-include-attachments', 'draft-id', 'draft-version', 'attach', 'signature', 'plain', 'operation-id', 'immediate'] }),
   getSendStatus: define({ command: 'mail sends get', operationId: 'getSendStatus', summary: 'Check status of an idempotent send operation.', args: ['operationId'] }),
   cancelPendingSend: define({ command: 'mail sends cancel', operationId: 'cancelPendingSend', summary: 'Cancel a pending undo-send before dispatch.', args: ['operationId'] }),
   ...DISPATCH_COMMANDS,
@@ -119,7 +120,10 @@ export const LOCAL_COMMANDS: readonly CommandSpec[] = [
   define({ command: 'schema', summary: 'Show machine-readable /v1 operations and CLI command map.', optional: ['remote'] }),
 ]
 
-// Uploads use three operations behind one command; list each command once.
+/** Commands that serve more than one API operation, such as uploads and sending with --dry-run. */
+export const MULTI_OPERATION_COMMANDS: ReadonlySet<string> = new Set(['mail send', ...DISPATCH_MULTI_OPERATION_COMMANDS])
+
+// List each command once, even when it serves several operations.
 export const ALL_COMMANDS: readonly CommandSpec[] = [
   ...LOCAL_COMMANDS,
   ...Object.values(OPERATION_COMMANDS).filter((spec, index, all) => all.findIndex((other) => other.command === spec.command) === index),
@@ -1181,7 +1185,7 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
         }
       }
 
-      // --- Drafts & compose ---
+      // --- Drafts ---
       if (mCmd === 'drafts') {
         if (mSub === 'list') {
           const res = await client.requestJson({
@@ -1287,24 +1291,6 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
             return EXIT_CODES.ok
           }
         }
-      }
-
-      if (mCmd === 'compose' && mSub === 'preview') {
-        const mailboxId = requireFlag(parsed, 'mailbox')
-        const fromAddress = requireFlag(parsed, 'from')
-        const res = await client.requestJson({
-          method: 'POST',
-          path: await wsPath('/mail/compose/preview'),
-          body: {
-            mailboxId,
-            fromAddress,
-            to: flagOne(parsed, 'to') ?? '',
-            cc: flagOne(parsed, 'cc') ?? '',
-            bcc: flagOne(parsed, 'bcc') ?? '',
-          },
-        })
-        writeSuccess(io, mode, { data: res.data, requestId: res.requestId })
-        return EXIT_CODES.ok
       }
 
       // --- Sending ---

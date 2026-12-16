@@ -580,9 +580,9 @@ test('mail commands live under "postie mail" and are not exposed at the root', a
   const mailHelp = captureIo({ isTTY: true })
   assert.equal(await runCli(['mail', '--help'], { io: mailHelp.io, env: {} }), EXIT_CODES.ok)
   const mailCommands = mailHelp.getStdout().split('Commands:\n')[1].split('\n\n')[0].split('\n').map(l => l.trim().split(' ')[0])
-  assert.deepEqual(mailCommands, ['mailboxes', 'messages', 'labels', 'signatures', 'recipients', 'outbox', 'actions', 'drafts', 'compose', 'send', 'sends'])
+  assert.deepEqual(mailCommands, ['mailboxes', 'messages', 'labels', 'signatures', 'recipients', 'outbox', 'actions', 'drafts', 'send', 'sends'])
 
-  for (const removed of [['send'], ['messages', 'list'], ['mailboxes', 'list'], ['drafts', 'list'], ['mail', 'snooze'], ['mail', 'unsnooze']]) {
+  for (const removed of [['send'], ['messages', 'list'], ['mailboxes', 'list'], ['drafts', 'list'], ['mail', 'snooze'], ['mail', 'unsnooze'], ['mail', 'compose', 'preview']]) {
     const cap = captureIo()
     assert.equal(await runCli(removed, { io: cap.io, env: {} }), EXIT_CODES.invalidInput, removed.join(' '))
     assert.match(JSON.parse(cap.getStdout()).error.message, /^Unknown command/)
@@ -592,6 +592,7 @@ test('mail commands live under "postie mail" and are not exposed at the root', a
   assert.equal(await runCli(['schema'], { io: schemaCap.io, env: {} }), EXIT_CODES.ok)
   const ops = JSON.parse(schemaCap.getStdout()).data.operations as Array<{ operationId: string; cliCommand: string }>
   assert.equal(ops.find((op) => op.operationId === 'sendMail')?.cliCommand, 'mail send')
+  assert.equal(ops.find((op) => op.operationId === 'previewCompose')?.cliCommand, 'mail send')
   assert.equal(ops.find((op) => op.operationId === 'getMailCapabilities')?.cliCommand, 'capabilities')
 })
 
