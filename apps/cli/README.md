@@ -144,7 +144,7 @@ Start with `postie doctor`. It checks your profile, sign-in, server connection a
 | A mailbox address fails | Run `postie mail mailboxes list` in the right workspace. Use the mailbox ID if you lack permission to look up addresses. |
 | A file path fails | Check `postie dispatch spaces list` and specify `--space SPACE_ID`. Use an item ID for a folder shared directly with you. |
 | A list looks incomplete | Follow the next command shown in the terminal or see [continuing a list](#continuing-a-list). |
-| A send has no receipt | Check `postie mail sends get OPERATION_ID` with the same profile and workspace before trying again. A missing status does not prove the send failed. |
+| A send has no receipt | Check `postie mail deliveries get OPERATION_ID` with the same profile and workspace before trying again. A missing status does not prove the send failed. |
 
 ## Help
 
@@ -291,7 +291,7 @@ In normal output an error reads `Error: <message>`, followed by what to do next 
 - Requests use `redirect: 'error'` so `Authorization: Bearer` headers are never forwarded to another host.
 - Only idempotent `GET` requests are retried (up to 2 times on `429` or `503`). `POST` requests are never auto-retried.
 - `postie mail send` requires `--yes`. For unattended sends, generate and save a unique `--operation-id` before starting the CLI. This lets you check the outcome even if the process dies. Otherwise the CLI generates a UUID.
-- If submission loses its receipt, the error includes `error.operationId`, `error.outcome` set to `unknown`, and `retryable: false`. Check `postie mail sends get <operationId>` with the same profile and workspace. A missing status alone does not prove failure. Avoid resending or recreating an attachment draft until the outcome is confirmed.
+- If submission loses its receipt, the error includes `error.operationId`, `error.outcome` set to `unknown`, and `retryable: false`. Check `postie mail deliveries get <operationId>` with the same profile and workspace. A missing status alone does not prove failure. Avoid resending or recreating an attachment draft until the outcome is confirmed.
 - `postie mail messages delete-forever` requires both `--confirm` and `--yes`.
 
 ### Selecting and streaming results
@@ -337,7 +337,7 @@ This index highlights common options. Run any command with `--help` for all requ
 | Mailboxes & reads | `mail capabilities`, `mail mailboxes list`, `mail messages list`, `mail messages get <id>`, `mail messages batch-get <id>...`, `mail messages attachments get <msgId> <attId> --out <path>`, `mail messages reply-context <id>`, `mail labels list`, `mail signatures list`, `mail recipients list`, `mail outbox list`, `mail outbox get <id>` |
 | Actions | `mail actions run`, `mail actions undo <token>`, `mail actions mark-all-read`, `mail actions snooze`, `mail actions unsnooze`, `mail messages delete-forever <id> --confirm --yes` |
 | Drafts | `mail drafts list`, `mail drafts get <id>`, `mail drafts save`, `mail drafts discard <id>`, `mail drafts attachments add\|get\|remove` |
-| Sending | `mail send (--dry-run \| --yes) [--attach PATH]... [--signature ID] [--plain] [--operation-id <id>] [--immediate]`, `mail sends get <operationId>`, `mail sends cancel <operationId>`, `mail outbox retry <outboxId>` |
+| Sending | `mail send (--dry-run \| --yes) [--attach PATH]... [--signature ID] [--plain] [--operation-id <id>] [--immediate]`, `mail deliveries get <operationId>`, `mail deliveries cancel <operationId>`, `mail outbox retry <outboxId>` |
 | Dispatch | `dispatch spaces list`, `dispatch list`, `dispatch resolve`, `dispatch info ID_OR_PATH`, `dispatch view ID_OR_PATH`, `dispatch download ID_OR_PATH`, `dispatch upload PATH [--dry-run]`, `dispatch create-folder`, `dispatch abort-upload`, `dispatch trash`, `dispatch restore`, `dispatch share-links list`, `dispatch share-links create ID_OR_PATH --access ACCESS [--dry-run]`, `dispatch share-links revoke` (see [Dispatch files](#dispatch-files)) |
 
 Global flags include `--json`, `--profile <name>`, `--api-url <url>`, `--workspace <id>`, `--timeout <ms>`, `-V`/`--version`, `-h`/`--help`.

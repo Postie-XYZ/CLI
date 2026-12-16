@@ -139,7 +139,7 @@ test('lost send receipt exposes the exact submitted ID and never replays the POS
     assert.equal(error.operationId, id)
     assert.equal(error.outcome, 'unknown')
     assert.equal(error.retryable, false)
-    const lookup = await invoke(['mail', 'sends', 'get', '--workspace=ws1', '--', id], {
+    const lookup = await invoke(['mail', 'deliveries', 'get', '--workspace=ws1', '--', id], {
       fetchImpl: async (url) => Response.json({ data: { path: String(url) } }),
     })
     assert.ok(JSON.parse(lookup.out).data.path.endsWith('/mail/sends/' + id))
@@ -160,6 +160,6 @@ test('separate preparation failures and rejections from uncertain submissions', 
     { fetchImpl: async () => Response.json({}) },
     true,
   )
-  assert.match(broken.err, /postie mail sends get --workspace=ws1 -- my-id/)
+  assert.match(broken.err, /postie mail deliveries get --workspace=ws1 -- my-id/)
   assert.doesNotMatch(broken.err, /Try again/)
 })

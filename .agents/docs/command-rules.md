@@ -19,7 +19,7 @@ These rules decide where a `postie` command lives and what it is called. Followi
 - **Groups are plural nouns:** `messages`, `drafts`, `attachments`, `share-links`, `spaces`.
 - **Commands are verbs:** `list`, `get`, `save`, `send`. When a command sits directly under a product and needs a noun to be clear, join them with a hyphen, verb first: `create-folder`, `abort-upload`.
 - **A command that shows one fixed thing is named after it:** `auth status`, `mail capabilities`.
-- **A word is either a group or a command, never both.** `mail send` sends mail, so checking or cancelling a send lives in a separate `mail sends` group.
+- **A word is either a group or a command, never both.** `mail send` sends mail, so checking or cancelling a send lives in a separate `mail deliveries` group. Avoid group names that differ from a command by one letter, such as `send` and `sends`.
 - **Use full words in lower case,** joined by hyphens: `reply-context`, `mark-all-read`.
 
 Use the same verb for the same job everywhere:
