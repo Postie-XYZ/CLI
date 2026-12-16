@@ -68,7 +68,7 @@ test('HTTP client refuses redirects so Authorization header is never leaked', as
     assert.equal(init?.redirect, 'error')
     throw new TypeError('fetch failed: unexpected redirect')
   }
-  const code = await runCli(['me'], {
+  const code = await runCli(['auth', 'status'], {
     io: cap.io,
     env: { POSTIE_TOKEN: 'sk_test_123', POSTIE_API_URL: 'https://api.example.test' },
     fetchImpl,
@@ -83,14 +83,14 @@ test('HTTP client refuses redirects so Authorization header is never leaked', as
 test('GET retries on 429 and 503, but POST never auto-retries', async () => {
   let getCalls = 0
   const getCap = captureIo()
-  const getCode = await runCli(['health'], {
+  const getCode = await runCli(['auth', 'status'], {
     io: getCap.io,
-    env: { POSTIE_API_URL: 'https://api.example.test' },
+    env: { POSTIE_TOKEN: 'sk_test_123', POSTIE_API_URL: 'https://api.example.test' },
     sleep: async () => {},
     fetchImpl: async () => {
       getCalls += 1
       if (getCalls === 1) return jsonResponse({ error: { code: 'rate_limited', message: 'slow down', docsUrl: 'https://api.example.test/v1/docs/errors' }, requestId: 'req_1' }, 429, { 'retry-after': '0' })
-      return jsonResponse({ status: 'ok', version: 'v1' })
+      return jsonResponse({ data: { kind: 'api_key', permissions: [] }, requestId: 'req_2' })
     },
   })
   assert.equal(getCode, EXIT_CODES.ok)
@@ -126,7 +126,7 @@ test('exit codes map cleanly from API error codes', async () => {
   ]
   for (const [errorCode, status, expectedExit] of cases) {
     const cap = captureIo()
-    const code = await runCli(['me'], {
+    const code = await runCli(['auth', 'status'], {
       io: cap.io,
       env: { POSTIE_TOKEN: 'sk_test_123', POSTIE_API_URL: 'https://api.example.test' },
       sleep: async () => {},
@@ -575,14 +575,14 @@ test('mail commands live under "postie mail" and are not exposed at the root', a
   const rootHelp = captureIo({ isTTY: true })
   assert.equal(await runCli(['--help'], { io: rootHelp.io, env: {} }), EXIT_CODES.ok)
   const rootCommands = rootHelp.getStdout().split('Commands:\n')[1].split('\n\n')[0].split('\n').map(l => l.trim().split(' ')[0])
-  assert.deepEqual(rootCommands, ['doctor', 'auth', 'completion', 'schema', 'health', 'me', 'workspaces', 'capabilities', 'mail', 'dispatch'])
+  assert.deepEqual(rootCommands, ['doctor', 'auth', 'completion', 'schema', 'workspaces', 'mail', 'dispatch'])
 
   const mailHelp = captureIo({ isTTY: true })
   assert.equal(await runCli(['mail', '--help'], { io: mailHelp.io, env: {} }), EXIT_CODES.ok)
   const mailCommands = mailHelp.getStdout().split('Commands:\n')[1].split('\n\n')[0].split('\n').map(l => l.trim().split(' ')[0])
-  assert.deepEqual(mailCommands, ['mailboxes', 'messages', 'labels', 'signatures', 'recipients', 'outbox', 'actions', 'drafts', 'send', 'sends'])
+  assert.deepEqual(mailCommands, ['capabilities', 'mailboxes', 'messages', 'labels', 'signatures', 'recipients', 'outbox', 'actions', 'drafts', 'send', 'sends'])
 
-  for (const removed of [['send'], ['messages', 'list'], ['mailboxes', 'list'], ['drafts', 'list'], ['mail', 'snooze'], ['mail', 'unsnooze'], ['mail', 'compose', 'preview']]) {
+  for (const removed of [['send'], ['messages', 'list'], ['mailboxes', 'list'], ['drafts', 'list'], ['mail', 'snooze'], ['mail', 'unsnooze'], ['mail', 'compose', 'preview'], ['health'], ['me'], ['capabilities']]) {
     const cap = captureIo()
     assert.equal(await runCli(removed, { io: cap.io, env: {} }), EXIT_CODES.invalidInput, removed.join(' '))
     assert.match(JSON.parse(cap.getStdout()).error.message, /^Unknown command/)
@@ -593,7 +593,9 @@ test('mail commands live under "postie mail" and are not exposed at the root', a
   const ops = JSON.parse(schemaCap.getStdout()).data.operations as Array<{ operationId: string; cliCommand: string }>
   assert.equal(ops.find((op) => op.operationId === 'sendMail')?.cliCommand, 'mail send')
   assert.equal(ops.find((op) => op.operationId === 'previewCompose')?.cliCommand, 'mail send')
-  assert.equal(ops.find((op) => op.operationId === 'getMailCapabilities')?.cliCommand, 'capabilities')
+  assert.equal(ops.find((op) => op.operationId === 'getMailCapabilities')?.cliCommand, 'mail capabilities')
+  assert.equal(ops.find((op) => op.operationId === 'getHealth')?.cliCommand, 'doctor')
+  assert.equal(ops.find((op) => op.operationId === 'getMe')?.cliCommand, 'auth status')
 })
 
 test('mail actions snooze and unsnooze send targets to the snooze endpoints', async () => {

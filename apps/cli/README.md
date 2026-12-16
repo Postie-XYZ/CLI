@@ -150,7 +150,7 @@ Start with `postie doctor`. It checks your profile, sign-in, server connection a
 
 Run `postie` to see top-level commands. Each group lists its immediate choices, even when it has only one. Try `postie dispatch`, then `postie dispatch share`, then `postie dispatch share create --help` for arguments, options and examples. Use `-h` or `--help` at any level without signing in. Help never runs the operation.
 
-Run `postie dispatch upload --help --json` to discover arguments, options, choices, aliases, conflicts, examples, permissions and whether the command can change data. A permission describes the API requirement. Use `postie capabilities` to check your own Mail access. Local `postie schema` lists API operations and their CLI names without renewing a session. If the saved configuration is unreadable, its server is reported as null.
+Run `postie dispatch upload --help --json` to discover arguments, options, choices, aliases, conflicts, examples, permissions and whether the command can change data. A permission describes the API requirement. Use `postie mail capabilities` to check your own Mail access. Local `postie schema` lists API operations and their CLI names without renewing a session. If the saved configuration is unreadable, its server is reported as null.
 
 Misspelled commands and flags can suggest a correction. Postie never executes a suggestion. A flag from another operation, conflicting options and duplicate single-value options fail before the operation runs. Use `--subject=--example` for a value starting with two dashes, or `--` before positional filenames starting with a dash.
 
@@ -331,10 +331,10 @@ This index highlights common options. Run any command with `--help` for all requ
 
 | Group | Commands |
 | --- | --- |
-| Discovery | `health`, `me`, `workspaces list`, `capabilities`, `schema [--remote]` |
+| Discovery | `workspaces list`, `schema [--remote]` |
 | Diagnostics | `doctor [--profile NAME] [--workspace ID]` |
 | Auth | `auth login [--no-browser]`, `auth import --token-stdin`, `auth status`, `auth list [--check]`, `auth use <profile> [--workspace ID]`, `auth logout` |
-| Mailboxes & reads | `mail mailboxes list`, `mail messages list`, `mail messages get <id>`, `mail messages batch-get <id>...`, `mail messages attachment download <msgId> <attId> --out <path>`, `mail messages reply-context <id>`, `mail labels list`, `mail signatures list`, `mail recipients list`, `mail outbox list`, `mail outbox get <id>` |
+| Mailboxes & reads | `mail capabilities`, `mail mailboxes list`, `mail messages list`, `mail messages get <id>`, `mail messages batch-get <id>...`, `mail messages attachment download <msgId> <attId> --out <path>`, `mail messages reply-context <id>`, `mail labels list`, `mail signatures list`, `mail recipients list`, `mail outbox list`, `mail outbox get <id>` |
 | Actions | `mail actions run`, `mail actions undo <token>`, `mail actions mark-all-read`, `mail actions snooze`, `mail actions unsnooze`, `mail messages delete-forever <id> --confirm --yes` |
 | Drafts | `mail drafts list`, `mail drafts get <id>`, `mail drafts save`, `mail drafts discard <id>`, `mail drafts attachments add\|get\|remove` |
 | Sending | `mail send (--dry-run \| --yes) [--attach PATH]... [--signature ID] [--plain] [--operation-id <id>] [--immediate]`, `mail sends get <operationId>`, `mail sends cancel <operationId>`, `mail outbox retry <outboxId>` |

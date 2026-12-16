@@ -7,10 +7,10 @@ import type { ResolvedAuth } from '@postie-internal/client/profiles'
 const steps = {
   version: 'postie --version',
   configuration: 'postie auth list',
-  health: 'postie health',
+  health: 'postie auth status',
   authentication: 'postie auth status',
   workspace: 'postie workspaces list',
-  mail: 'postie capabilities',
+  mail: 'postie mail capabilities',
   dispatch: 'postie dispatch list --limit 1 --fields id',
 }
 type Step = keyof typeof steps
