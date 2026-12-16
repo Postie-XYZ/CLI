@@ -11,7 +11,7 @@ const groups: Record<string, string> = {
   'mail signatures': 'Browse mailbox signatures.',
   'mail recipients': 'Find recipient addresses.',
   'mail outbox': 'Review pending and failed sends.',
-  'mail actions': 'Apply or undo mail actions.',
+  'mail actions': 'Change, snooze or undo actions on messages.',
   'mail drafts': 'Manage drafts and attachments.',
   'mail drafts attachments': 'Manage attachments on a draft.',
   'mail compose': 'Preview outgoing mail rules.',
