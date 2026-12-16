@@ -11,14 +11,14 @@ export function quote(value: string): string {
 type Row = Record<string, unknown>
 const fields: Record<string, string[]> = {
   'workspaces list': ['id', 'name', 'role', 'access'],
-  'mailboxes list': ['id', 'name', 'address', 'kind'],
-  'messages batch-get': ['messageId', 'status', 'sizeBytes'],
-  'messages list': ['id', 'unread', 'from', 'subject', 'receivedAt'],
-  'drafts list': ['id', 'revision', 'to', 'subject', 'updatedAt'],
-  'outbox list': ['id', 'status', 'to', 'subject', 'errorMessage'],
+  'mail mailboxes list': ['id', 'name', 'address', 'kind'],
+  'mail messages batch-get': ['messageId', 'status', 'sizeBytes'],
+  'mail messages list': ['id', 'unread', 'from', 'subject', 'receivedAt'],
+  'mail drafts list': ['id', 'revision', 'to', 'subject', 'updatedAt'],
+  'mail outbox list': ['id', 'status', 'to', 'subject', 'errorMessage'],
   'dispatch share list': ['id', 'access', 'status', 'expiresAt', 'revokedAt'],
-  'labels list': ['id', 'name'],
-  'recipients list': ['email', 'name'],
+  'mail labels list': ['id', 'name'],
+  'mail recipients list': ['email', 'name'],
 }
 
 function label(key: string): string {
@@ -59,7 +59,7 @@ export function terminalResult(command: string, data: unknown, width: number, se
     if (command === 'dispatch share list' && Array.isArray(row.links)) {
       return [details({ canCreate: row.canCreate, maxLinkDays: row.maxLinkDays }), terminalResult(command, row.links, width)].join('\n\n')
     }
-    if (command === 'messages get') {
+    if (command === 'mail messages get') {
       const header = ['id', 'from', 'recipients', 'subject', 'receivedAt', 'warnings', 'attachments']
         .filter((key) => row[key] != null && (!Array.isArray(row[key]) || row[key].length))
         .map((key) => label(key) + ': ' + display(key, row[key]))

@@ -5,7 +5,7 @@ import { runCli, type RunCliOptions } from '../src/commands.ts'
 import { EXIT_CODES } from '@postie-internal/cli-common/errors'
 
 const env = { POSTIE_TOKEN: 'fixture-key', POSTIE_WORKSPACE_ID: 'ws', POSTIE_API_URL: 'https://api.invalid' }
-const mail = ['messages', 'list', '--mailbox', 'mb', '--q', 'invoice', '--limit', '2']
+const mail = ['mail', 'messages', 'list', '--mailbox', 'mb', '--q', 'invoice', '--limit', '2']
 const page = (ids: string[], nextCursor: string | null = null) => ({
   data: ids.map((id) => ({ id, subject: 'Subject ' + id, unread: null, from: { email: 'x@example.org' } })),
   nextCursor,
@@ -163,7 +163,7 @@ test('address selection accepts primary and alias, refuses ambiguity before muta
   const box = { id: 'mb', address: 'hi@example.org', addresses: ['hi@example.org', 'alias@example.org'] }
   for (const address of ['HI@example.org', 'Alias@example.org']) {
     const result = await invoke(
-      ['messages', 'list', '--mailbox', address],
+      ['mail', 'messages', 'list', '--mailbox', address],
       [{ data: [box], nextCursor: null }, page([])],
     )
     assert.equal(result.code, 0)
@@ -174,7 +174,7 @@ test('address selection accepts primary and alias, refuses ambiguity before muta
   }
   for (const data of [[], [box, { ...box, id: 'mb2' }]]) {
     const result = await invoke(
-      ['actions', 'mark-all-read', '--mailbox', 'hi@example.org'],
+      ['mail', 'actions', 'mark-all-read', '--mailbox', 'hi@example.org'],
       [{ data, nextCursor: null }],
     )
     assert.equal(result.code, 2)

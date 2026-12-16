@@ -2,6 +2,10 @@
 
 What changed in each version of `postie`, newest first. The [README](README.md) describes how everything works today.
 
+## Unreleased
+
+- Moved Mail commands (`mailboxes`, `messages`, `labels`, `signatures`, `recipients`, `outbox`, `actions`, `snooze`, `unsnooze`, `drafts`, `compose`, `send`, `sends`) under `postie mail` and removed them from the root command list.
+
 ## 1.0.0
 
 - First public open-source release under the Apache License 2.0, published to npm as `postie-cli`.

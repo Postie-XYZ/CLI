@@ -45,7 +45,7 @@ test('offline discovery describes effects and permissions, and completion follow
   assert.deepEqual(upload.permissions, ['dispatch:add'])
   assert.equal(upload.arguments[0].type, 'file')
   assert.equal(upload.mutates, true)
-  assert.equal(commands.find((s) => s.command === 'messages batch-get')?.mutates, false)
+  assert.equal(commands.find((s) => s.command === 'mail messages batch-get')?.mutates, false)
   for (const spec of commands) {
     const path = spec.command.split(' ')
     assert.ok(candidates(path.slice(0, -1), commands).includes(path.at(-1)!))
@@ -58,7 +58,7 @@ test('offline discovery describes effects and permissions, and completion follow
     }
   }
   assert.ok(!candidates(['dispatch', 'list', '--trash'], commands).includes('--shared'))
-  assert.ok(candidates(['send', '--attach', 'a'], commands).includes('--attach'))
+  assert.ok(candidates(['mail', 'send', '--attach', 'a'], commands).includes('--attach'))
   assert.equal((await invoke(['completion', 'bash', '--json'])).code, EXIT_CODES.invalidInput)
 })
 
@@ -66,12 +66,12 @@ test('reject mistakes before credentials, network or stdin and suggest only unam
   for (const args of [
     ['dispatch', 'shrae'],
     ['dispatch', 'upload', 'file', '--folde', 'x'],
-    ['send', '--yes', '--mailbox', 'mb', '--from', 'a', '--body-file', '-', '--trash'],
+    ['mail', 'send', '--yes', '--mailbox', 'mb', '--from', 'a', '--body-file', '-', '--trash'],
     ['auth', 'import', '--token-stdin', '--profile', 'a', '--profile', 'b'],
     ['dispatch', 'share', 'create', 'id', '--access', 'password', '--password-stdin', '--days', 'abc'],
     ['dispatch', 'list', '--folder', '--trash'],
-    ['messages', 'get', 'x', 'y'],
-    ['messages', 'list', '--mailbox', 'mb', '--dry-run'],
+    ['mail', 'messages', 'get', 'x', 'y'],
+    ['mail', 'messages', 'list', '--mailbox', 'mb', '--dry-run'],
   ]) {
     const result = await invoke(args, { configPath: import.meta.filename }, true)
     assert.equal(result.code, EXIT_CODES.invalidInput, args.join(' '))
@@ -87,24 +87,25 @@ test('terminal listings preserve filters, IDs and unknown read state without int
   const data = [
     { id: 'msg123', from: { email: 'a@example.com' }, subject: '\x1b[31mRésumé', unread: null, receivedAt: 0 },
   ]
-  const args = ['messages', 'list', '--mailbox=mb', '--q', "Pat's notes", '--cursor', 'before']
+  const args = ['mail', 'messages', 'list', '--mailbox=mb', '--q', "Pat's notes", '--cursor', 'before']
   const options = { fetchImpl: async () => Response.json({ data, nextCursor: 'after' }) }
   const human = await invoke(args, options, true)
   assert.match(human.out, /msg123 +— +a@example.com +Résumé/)
   assert.ok(!human.out.includes('\x1b'))
   assert.doesNotMatch(human.out, /before/)
   assert.match(human.out, /--mailbox=mb .*notes.*--cursor=after/)
-  assert.match(terminalResult('messages list', data, 20), /ID: msg123\n/)
-  assert.match(terminalResult('messages list', [], 20), /No results/)
+  assert.match(terminalResult('mail messages list', data, 20), /ID: msg123\n/)
+  assert.match(terminalResult('mail messages list', [], 20), /No results/)
   const machine = JSON.parse((await invoke(args, options)).out)
   assert.deepEqual(machine.data, data)
   assert.equal(machine.page.nextCursor, 'after')
-  const body = terminalResult('messages get', { text: 'first\nsecond', html: '<b>hidden</b>' }, 20)
+  const body = terminalResult('mail messages get', { text: 'first\nsecond', html: '<b>hidden</b>' }, 20)
   assert.match(body, /first\nsecond/)
   assert.doesNotMatch(body, /hidden/)
 })
 
 const send = [
+  'mail',
   'send',
   '--yes',
   '--mailbox',
@@ -138,7 +139,7 @@ test('lost send receipt exposes the exact submitted ID and never replays the POS
     assert.equal(error.operationId, id)
     assert.equal(error.outcome, 'unknown')
     assert.equal(error.retryable, false)
-    const lookup = await invoke(['sends', 'get', '--workspace=ws1', '--', id], {
+    const lookup = await invoke(['mail', 'sends', 'get', '--workspace=ws1', '--', id], {
       fetchImpl: async (url) => Response.json({ data: { path: String(url) } }),
     })
     assert.ok(JSON.parse(lookup.out).data.path.endsWith('/mail/sends/' + id))
@@ -159,6 +160,6 @@ test('separate preparation failures and rejections from uncertain submissions', 
     { fetchImpl: async () => Response.json({}) },
     true,
   )
-  assert.match(broken.err, /postie sends get --workspace=ws1 -- my-id/)
+  assert.match(broken.err, /postie mail sends get --workspace=ws1 -- my-id/)
   assert.doesNotMatch(broken.err, /Try again/)
 })

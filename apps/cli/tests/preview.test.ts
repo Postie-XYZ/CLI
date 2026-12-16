@@ -16,7 +16,7 @@ const me = {
 const box = { id: 'mb', addresses: ['me@example.org'], canSend: true }
 const caps = { canWrite: true, canSend: true, mailboxes: [box] }
 const base = '/v1/workspaces/ws'
-const send = ['send', '--mailbox', 'mb', '--from', 'me@example.org', '--to', 'you@example.org']
+const send = ['mail', 'send', '--mailbox', 'mb', '--from', 'me@example.org', '--to', 'you@example.org']
 const upload = ['dispatch', 'upload', import.meta.filename, '--dry-run']
 const share = ['dispatch', 'share', 'create', '/report', '--access', 'password', '--dry-run']
 const target = { id: 'file', kind: 'file' }
@@ -69,7 +69,7 @@ test('only supported operations advertise previews. An invalid dry run never rea
     ALL_COMMANDS.filter((c) => c.supportsDryRun)
       .map((c) => c.command)
       .sort(),
-    ['dispatch share create', 'dispatch upload', 'send'],
+    ['dispatch share create', 'dispatch upload', 'mail send'],
   )
   for (const args of [
     ['dispatch', 'trash', 'item', '--dry-run'],
