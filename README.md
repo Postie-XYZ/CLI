@@ -1,12 +1,12 @@
 # Postie CLI
 
-Official command-line tools for the Postie `/v1` API (Mail and Dispatch).
+Command-line tools for the Postie `/v1` API (Mail and Dispatch).
 
 ## Packages
 
 | Package | npm | Binary | Description |
 | --- | --- | --- | --- |
-| [`apps/cli`](./apps/cli) | [`postie-cli`](https://www.npmjs.com/package/postie-cli) | `postie` | Everyday Mail and Dispatch CLI for people, scripts, and agents. |
+| [`apps/cli`](./apps/cli) | [`postie-cli`](https://www.npmjs.com/package/postie-cli) | `postie` | Mail and Dispatch CLI for people, scripts, and agents. |
 
 Shared internal packages (`packages/client` and `packages/cli-common`) are private to this workspace and bundled into the published executable.
 
@@ -14,27 +14,38 @@ Shared internal packages (`packages/client` and `packages/cli-common`) are priva
 
 Requires Node.js 22 or newer.
 
+| Use case | Command |
+| --- | --- |
+| Global install (everyday use) | `npm install -g postie-cli` |
+| Alternative package managers | `pnpm add -g postie-cli` or `bun add -g postie-cli` |
+| One-off / CI / agents (no install) | `npx postie-cli --help` |
+| Project dependency (pinned version) | `npm install --save-dev postie-cli` |
+| From source (contributors) | `git clone https://github.com/Postie-XYZ/CLI.git && cd CLI && npm ci && npm run build && npm link --workspace postie-cli` |
+
+Verify the installation:
+
 ```bash
-npm install -g postie-cli
 postie --version
 ```
 
-Or run without installing globally:
-
-```bash
-npx postie-cli --help
-```
-
 See [`apps/cli/README.md`](./apps/cli/README.md) for authentication, profiles, Mail, and Dispatch usage.
+
+## Documentation
+
+- [CLI usage and command reference](./apps/cli/README.md)
+- [Contributing](./CONTRIBUTING.md)
+- [Releasing](./RELEASING.md)
+- [Security policy](./SECURITY.md)
 
 ## Development
 
 ```bash
 npm ci
 npm run check
+npm run smoke:pack
 ```
 
-`npm run check` verifies the generated OpenAPI contract metadata (`contracts/openapi.v1.json`), runs TypeScript typechecking, executes all tests, and builds the bundled executable.
+`npm run check` verifies the generated OpenAPI contract metadata (`contracts/openapi.v1.json`), runs TypeScript typechecking, executes all tests, and builds the bundled executable. `npm run smoke:pack` verifies the packed tarball in an isolated directory.
 
 ## License
 

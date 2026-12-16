@@ -6,14 +6,14 @@ Use `postie` in your terminal to find messages, prepare mail and work with Dispa
 
 ## Get started
 
-1. **Install from npm.** Requires Node.js 22 or newer.
+1. **Install.** Requires Node.js 22 or newer.
 
    ```bash
    npm install -g postie-cli
    postie --version
    ```
 
-   To try the CLI without installing globally, run `npx postie-cli --help`.
+   Other options: run one-off commands with `npx postie-cli --help`, install with `pnpm add -g postie-cli` or `bun add -g postie-cli`, or pin it in a project with `npm install --save-dev postie-cli`.
 
 2. **Sign in.** Run `postie auth login` and follow the browser instructions. This connects to production (`https://api.gopostie.xyz`). For a custom or local server, see [Sign in and switch profiles](#sign-in-and-switch-profiles).
 

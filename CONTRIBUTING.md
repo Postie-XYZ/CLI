@@ -27,6 +27,10 @@ npm run contract:generate
 npm run check
 ```
 
+## Releases
+
+Maintainers follow [RELEASING.md](./RELEASING.md).
+
 ## Pull requests
 
 - Keep changes focused and include tests for behavioural regressions.
