@@ -27,7 +27,7 @@ Always stop and wait for Conor's explicit approval before:
 
 Never commit or push directly to `main`. Work on a git worktree created off `main`; on that worktree, run steps 1–5 without pausing for permission, then stop for Conor's merge approval:
 
-0. **Start on a worktree off `main`** — for example `git worktree add ../postie-cli-<n> -b <n>-<slug> main` — and do all edits, commits, and checks there.
+0. **Start on a worktree off `main` in the T3 worktrees folder.** Use the worktree T3 Code creates for the thread. To create one yourself, put it in `~/.t3/worktrees/<repo-folder>/<n>-<slug>`, for example `git worktree add ~/.t3/worktrees/<repo-folder>/<n>-<slug> -b <n>-<slug> origin/main`. Never create worktrees beside or inside the main checkout. Do all edits, commits, and checks there. An issue can need several PRs: after a merge, keep the same worktree and start the next branch from the latest `origin/main` (`git switch -c <n>-<slug> origin/main`).
 1. **Confirm the issue number** from `Postie-XYZ/CLI` (`gh issue list --repo Postie-XYZ/CLI` or branch history) or ask Conor up front. Never invent an issue number.
 2. **Make the change and run full local checks** (`npm run check && npm run smoke:pack`). Update `apps/cli/README.md`, `apps/cli/CHANGELOG.md`, and root docs in the same PR when behaviour changes.
 3. **Commit as Mr Postie** (never as Conor, and never run `git config user.name`/`user.email`):
@@ -44,8 +44,8 @@ Never commit or push directly to `main`. Work on a git worktree created off `mai
    - Title: `#<n> <summary>`. Body starts with `Refs #<n>` (never `Closes`/`Fixes`/`Resolves`), followed by `## What changed`, `## How I checked`, `## Not done or unsure`, and `## After merge`. Edit the PR body in place when the branch changes.
    - Report the PR URL, issue URL, and post-merge requirements, then ask Conor whether to merge.
 6. **Merge only on Conor's explicit instruction:** `gh pr merge <n> --squash` (never merge with unanswered review comments).
-7. **After merge:** confirm `main` CI is green (`gh run list --repo Postie-XYZ/CLI --branch main --limit 1`), post the completion comment on the issue, tell Conor whether an npm release is needed (see [RELEASING.md](./RELEASING.md)), and let him know the issue is ready for him to close.
-8. **Offer to clean up:** in the same reply, ask Conor whether to delete the worktree and pull the latest `main`. Do it only after he says yes, and confirm the PR merged with no uncommitted or unpushed work before deleting.
+7. **After merge:** confirm `main` CI is green (`gh run list --repo Postie-XYZ/CLI --branch main --limit 1`), post the completion comment on the issue, tell Conor whether an npm release is needed (see [RELEASING.md](./RELEASING.md)), and, if Conor has said the issue's work is finished, let him know it is ready for him to close.
+8. **Offer to clean up only when the issue is finished:** do not offer after every merge. Once Conor says the issue's work is done, ask whether to delete the worktree and pull the latest `main`. Do it only after he says yes, and confirm every PR merged with no uncommitted or unpushed work before deleting.
 
 ## GitHub Issues
 
