@@ -14,7 +14,7 @@ const groups: Record<string, string> = {
   'mail actions': 'Change, snooze or undo actions on messages.',
   'mail drafts': 'Manage drafts and attachments.',
   'mail drafts attachments': 'Manage attachments on a draft.',
-  'mail sends': 'Check or cancel a send.',
+  'mail deliveries': 'Check or cancel a send.',
   dispatch: 'Manage files, folders and sharing in Dispatch.',
   'dispatch spaces': 'Find Dispatch spaces.',
   'dispatch share-links': 'Manage share links.',

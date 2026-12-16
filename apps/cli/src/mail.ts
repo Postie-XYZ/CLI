@@ -46,8 +46,8 @@ export const MAIL_COMMANDS = {
   sendMail: define({ command: 'mail send', operationId: 'sendMail', summary: 'Preview with --dry-run or send with --yes and retry protection.', required: ['yes', 'mailbox', 'from'], optional: ['to', 'cc', 'bcc', 'subject', 'body', 'body-file', 'body-html', 'body-html-file', 'reply-to', 'forward-of', 'forward-source-mailbox', 'quote-include-attachments', 'draft-id', 'draft-version', 'attach', 'signature', 'plain', 'operation-id', 'immediate'] }),
   // `mail send --dry-run` runs the outgoing-rules preview.
   previewCompose: define({ command: 'mail send', operationId: 'previewCompose', summary: 'Preview with --dry-run or send with --yes and retry protection.', required: ['yes', 'mailbox', 'from'], optional: ['to', 'cc', 'bcc', 'subject', 'body', 'body-file', 'body-html', 'body-html-file', 'reply-to', 'forward-of', 'forward-source-mailbox', 'quote-include-attachments', 'draft-id', 'draft-version', 'attach', 'signature', 'plain', 'operation-id', 'immediate'] }),
-  getSendStatus: define({ command: 'mail sends get', operationId: 'getSendStatus', summary: 'Check status of an idempotent send operation.', args: ['operationId'] }),
-  cancelPendingSend: define({ command: 'mail sends cancel', operationId: 'cancelPendingSend', summary: 'Cancel a pending undo-send before dispatch.', args: ['operationId'] }),
+  getSendStatus: define({ command: 'mail deliveries get', operationId: 'getSendStatus', summary: 'Show what happened to a send: waiting, delivered or failed.', args: ['operationId'] }),
+  cancelPendingSend: define({ command: 'mail deliveries cancel', operationId: 'cancelPendingSend', summary: 'Stop a send during its undo window, before it goes out.', args: ['operationId'] }),
 } satisfies Record<string, CommandSpec>
 
 export interface MailCommandContext {
@@ -664,7 +664,7 @@ export async function runMailCommand(ctx: MailCommandContext): Promise<number | 
         const context = ['--workspace=' + quote(workspaceId)]
         if (auth.profileName) context.push('--profile=' + quote(auth.profileName))
         else if (explicitApiUrl) context.push('--api-url=' + quote(auth.apiUrl))
-        const lookup = ['postie mail sends get', ...context, '--', quote(operationId)].join(' ')
+        const lookup = ['postie mail deliveries get', ...context, '--', quote(operationId)].join(' ')
         throw new CliError({
           operationId, code: error?.code ?? 'unavailable', requestId: error?.requestId,
           exitCode: error?.exitCode ?? EXIT_CODES.unavailable, retryable: false,
@@ -675,7 +675,7 @@ export async function runMailCommand(ctx: MailCommandContext): Promise<number | 
       return EXIT_CODES.ok
     }
 
-    if (mCmd === 'sends') {
+    if (mCmd === 'deliveries') {
       if (mSub === 'get') {
         const operationId = requirePositional(mailArgs, 2, 'operationId')
         const res = await client.requestJson({
