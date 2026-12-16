@@ -27,6 +27,8 @@ npm run smoke:pack
 
 ## Documentation Rules
 
+Read [.agents/docs/documentation-principles.md](.agents/docs/documentation-principles.md) before writing or editing any documentation.
+
 - Lead with human context and use plain, direct present-tense language.
 - Omit casual filler, PR diff commentary, and historical issue/migration noise.
 - Keep one home per topic and link between `README.md`, `apps/cli/README.md`, `CONTRIBUTING.md`, `RELEASING.md`, and `SECURITY.md`.
