@@ -99,7 +99,7 @@ test('GET retries on 429 and 503, but POST never auto-retries', async () => {
   let postCalls = 0
   const postCap = captureIo()
   const postCode = await runCli(
-    ['send', '--yes', '--workspace', 'ws_1', '--mailbox', 'mb_1', '--from', 'a@example.com', '--to', 'b@example.com', '--subject', 'Hi', '--body', 'Hello', '--operation-id', 'op_1'],
+    ['mail', 'send', '--yes', '--workspace', 'ws_1', '--mailbox', 'mb_1', '--from', 'a@example.com', '--to', 'b@example.com', '--subject', 'Hi', '--body', 'Hello', '--operation-id', 'op_1'],
     {
       io: postCap.io,
       env: { POSTIE_TOKEN: 'sk_test_123', POSTIE_API_URL: 'https://api.example.test' },
@@ -144,7 +144,7 @@ test('exit codes map cleanly from API error codes', async () => {
 test('send and delete-forever require confirmation guards', async () => {
   const sendCap = captureIo()
   const sendCode = await runCli(
-    ['send', '--workspace', 'ws_1', '--mailbox', 'mb_1', '--from', 'a@example.com', '--to', 'b@example.com'],
+    ['mail', 'send', '--workspace', 'ws_1', '--mailbox', 'mb_1', '--from', 'a@example.com', '--to', 'b@example.com'],
     { io: sendCap.io, env: { POSTIE_TOKEN: 'sk_test_123', POSTIE_MODE: 'agent' } },
   )
   assert.equal(sendCode, EXIT_CODES.invalidInput)
@@ -152,7 +152,7 @@ test('send and delete-forever require confirmation guards', async () => {
 
   const delCap = captureIo()
   const delCode = await runCli(
-    ['messages', 'delete-forever', 'msg_1', '--workspace', 'ws_1', '--confirm'],
+    ['mail', 'messages', 'delete-forever', 'msg_1', '--workspace', 'ws_1', '--confirm'],
     { io: delCap.io, env: { POSTIE_TOKEN: 'sk_test_123' } },
   )
   assert.equal(delCode, EXIT_CODES.invalidInput)
@@ -163,7 +163,7 @@ test('workspace auto-resolves from /v1/me and send generates a UUID operationId 
   const requests: Array<{ url: string; method: string; body?: unknown }> = []
   const cap = captureIo()
   const code = await runCli(
-    ['send', '--yes', '--mailbox', 'mb_1', '--from', 'me@example.com', '--to', 'you@example.com', '--subject', 'Test', '--body', 'Hello'],
+    ['mail', 'send', '--yes', '--mailbox', 'mb_1', '--from', 'me@example.com', '--to', 'you@example.com', '--subject', 'Test', '--body', 'Hello'],
     {
       io: cap.io,
       env: { POSTIE_TOKEN: 'sk_test_123', POSTIE_API_URL: 'https://api.example.test' },
@@ -205,7 +205,7 @@ test('draft attachment upload and message attachment download handle binary file
     const upCap = captureIo()
     let uploadedBody: Record<string, unknown> | undefined
     const upCode = await runCli(
-      ['drafts', 'attachments', 'add', 'dr_1', '--workspace', 'ws_1', '--file', uploadPath, '--mime-type', 'text/plain'],
+      ['mail', 'drafts', 'attachments', 'add', 'dr_1', '--workspace', 'ws_1', '--file', uploadPath, '--mime-type', 'text/plain'],
       {
         io: upCap.io,
         env: { POSTIE_TOKEN: 'sk_test_123', POSTIE_API_URL: 'https://api.example.test' },
@@ -221,7 +221,7 @@ test('draft attachment upload and message attachment download handle binary file
 
     const dlCap = captureIo()
     const dlCode = await runCli(
-      ['messages', 'attachment', 'download', 'msg_1', 'att_1', '--workspace', 'ws_1', '--out', downloadPath],
+      ['mail', 'messages', 'attachment', 'download', 'msg_1', 'att_1', '--workspace', 'ws_1', '--out', downloadPath],
       {
         io: dlCap.io,
         env: { POSTIE_TOKEN: 'sk_test_123', POSTIE_API_URL: 'https://api.example.test' },
@@ -370,9 +370,9 @@ test('auth login completes WorkOS device flow, auto-refreshes expired sessions, 
     assert.match(loginCap.getStderr(), /ABCD-EFGH/)
     assert.equal(statSync(configPath).mode & 0o777, 0o600)
 
-    // Calling mailboxes list triggers 401 -> refresh_token -> retry -> auto-selects single workspace.
+    // Calling mail mailboxes list triggers 401 -> refresh_token -> retry -> auto-selects single workspace.
     const mbCap = captureIo()
-    const mbCode = await runCli(['mailboxes', 'list'], { io: mbCap.io, env: {}, configPath, fetchImpl })
+    const mbCode = await runCli(['mail', 'mailboxes', 'list'], { io: mbCap.io, env: {}, configPath, fetchImpl })
     assert.equal(mbCode, EXIT_CODES.ok)
     assert.equal(refreshCount, 1)
     assert.equal(JSON.parse(mbCap.getStdout()).data[0].id, 'mb_1')
@@ -411,7 +411,7 @@ test('send formats inline \\n into HTML by default, supports --plain, and reads 
   // 1. Default: inline \n unescaped + HTML generated and safely escaped
   const htmlCap = captureIo()
   const htmlCode = await runCli(
-    ['send', '--yes', '--workspace', 'ws_1', '--mailbox', 'mb_1', '--from', 'a@example.com', '--to', 'b@example.com', '--subject', 'Hi', '--body', 'Hi <Conor>,\\n\\nLine 1\\nLine 2 & more'],
+    ['mail', 'send', '--yes', '--workspace', 'ws_1', '--mailbox', 'mb_1', '--from', 'a@example.com', '--to', 'b@example.com', '--subject', 'Hi', '--body', 'Hi <Conor>,\\n\\nLine 1\\nLine 2 & more'],
     { io: htmlCap.io, env: { POSTIE_TOKEN: 'sk_test_123', POSTIE_API_URL: 'https://api.example.test' }, fetchImpl: fakeFetch },
   )
   assert.equal(htmlCode, EXIT_CODES.ok)
@@ -421,7 +421,7 @@ test('send formats inline \\n into HTML by default, supports --plain, and reads 
   // 2. --plain: inline \n still unescaped, but no bodyHtml sent
   const plainCap = captureIo()
   const plainCode = await runCli(
-    ['send', '--yes', '--plain', '--workspace', 'ws_1', '--mailbox', 'mb_1', '--from', 'a@example.com', '--to', 'b@example.com', '--subject', 'Plain', '--body', 'Line 1\\n\\nLine 2'],
+    ['mail', 'send', '--yes', '--plain', '--workspace', 'ws_1', '--mailbox', 'mb_1', '--from', 'a@example.com', '--to', 'b@example.com', '--subject', 'Plain', '--body', 'Line 1\\n\\nLine 2'],
     { io: plainCap.io, env: { POSTIE_TOKEN: 'sk_test_123', POSTIE_API_URL: 'https://api.example.test' }, fetchImpl: fakeFetch },
   )
   assert.equal(plainCode, EXIT_CODES.ok)
@@ -431,7 +431,7 @@ test('send formats inline \\n into HTML by default, supports --plain, and reads 
   // 3. --body-file - (stdin): preserves real newlines without altering literal \n
   const stdinCap = captureIo({ stdin: 'First paragraph.\n\nKeep literal \\n in code.' })
   const stdinCode = await runCli(
-    ['send', '--yes', '--workspace', 'ws_1', '--mailbox', 'mb_1', '--from', 'a@example.com', '--to', 'b@example.com', '--subject', 'Stdin', '--body-file', '-'],
+    ['mail', 'send', '--yes', '--workspace', 'ws_1', '--mailbox', 'mb_1', '--from', 'a@example.com', '--to', 'b@example.com', '--subject', 'Stdin', '--body-file', '-'],
     { io: stdinCap.io, env: { POSTIE_TOKEN: 'sk_test_123', POSTIE_API_URL: 'https://api.example.test' }, fetchImpl: fakeFetch },
   )
   assert.equal(stdinCode, EXIT_CODES.ok)
@@ -441,7 +441,7 @@ test('send formats inline \\n into HTML by default, supports --plain, and reads 
   // 4. --plain combined with --body-html is rejected
   const conflictCap = captureIo()
   const conflictCode = await runCli(
-    ['send', '--yes', '--plain', '--workspace', 'ws_1', '--mailbox', 'mb_1', '--from', 'a@example.com', '--to', 'b@example.com', '--body-html', '<p>Hi</p>'],
+    ['mail', 'send', '--yes', '--plain', '--workspace', 'ws_1', '--mailbox', 'mb_1', '--from', 'a@example.com', '--to', 'b@example.com', '--body-html', '<p>Hi</p>'],
     { io: conflictCap.io, env: { POSTIE_TOKEN: 'sk_test_123', POSTIE_API_URL: 'https://api.example.test' }, fetchImpl: fakeFetch },
   )
   assert.equal(conflictCode, EXIT_CODES.invalidInput)
@@ -481,7 +481,7 @@ test('signatures list displays ID, name, defaults, and preview; send --attach up
 
     const sigCap = captureIo({ isTTY: true })
     assert.equal(
-      await runCli(['signatures', 'list', '--workspace', 'ws_1', '--mailbox', 'mb_1'], {
+      await runCli(['mail', 'signatures', 'list', '--workspace', 'ws_1', '--mailbox', 'mb_1'], {
         io: sigCap.io,
         env: { POSTIE_API_TOKEN: 'sk_test_123', POSTIE_API_URL: 'https://api.example.test' },
         fetchImpl,
@@ -493,7 +493,7 @@ test('signatures list displays ID, name, defaults, and preview; send --attach up
     const sendCap = captureIo()
     assert.equal(
       await runCli(
-        ['send', '--yes', '--workspace', 'ws_1', '--mailbox', 'mb_1', '--from', 'a@example.com', '--to', 'b@example.com', '--subject', 'Inv', '--body', 'Attached', '--attach', pdfPath, '--signature', 'sig_1'],
+        ['mail', 'send', '--yes', '--workspace', 'ws_1', '--mailbox', 'mb_1', '--from', 'a@example.com', '--to', 'b@example.com', '--subject', 'Inv', '--body', 'Attached', '--attach', pdfPath, '--signature', 'sig_1'],
         { io: sendCap.io, env: { POSTIE_API_TOKEN: 'sk_test_123', POSTIE_API_URL: 'https://api.example.test' }, fetchImpl },
       ),
       EXIT_CODES.ok,
@@ -569,4 +569,28 @@ test('--env has been removed and says what to use instead', async () => {
   const code = await runCli(['auth', 'login', '--env', 'staging'], { io: cap.io, env: {}, configPath: join(tmpdir(), 'postie-cli-unused.json') })
   assert.equal(code, EXIT_CODES.invalidInput)
   assert.match(JSON.parse(cap.getStdout()).error.message, /--env has been removed.*--api-url/)
+})
+
+test('mail commands live under "postie mail" and are not exposed at the root', async () => {
+  const rootHelp = captureIo({ isTTY: true })
+  assert.equal(await runCli(['--help'], { io: rootHelp.io, env: {} }), EXIT_CODES.ok)
+  const rootCommands = rootHelp.getStdout().split('Commands:\n')[1].split('\n\n')[0].split('\n').map(l => l.trim().split(' ')[0])
+  assert.deepEqual(rootCommands, ['doctor', 'auth', 'completion', 'schema', 'health', 'me', 'workspaces', 'capabilities', 'mail', 'dispatch'])
+
+  const mailHelp = captureIo({ isTTY: true })
+  assert.equal(await runCli(['mail', '--help'], { io: mailHelp.io, env: {} }), EXIT_CODES.ok)
+  const mailCommands = mailHelp.getStdout().split('Commands:\n')[1].split('\n\n')[0].split('\n').map(l => l.trim().split(' ')[0])
+  assert.deepEqual(mailCommands, ['mailboxes', 'messages', 'labels', 'signatures', 'recipients', 'outbox', 'actions', 'snooze', 'unsnooze', 'drafts', 'compose', 'send', 'sends'])
+
+  for (const removed of [['send'], ['messages', 'list'], ['mailboxes', 'list'], ['drafts', 'list']]) {
+    const cap = captureIo()
+    assert.equal(await runCli(removed, { io: cap.io, env: {} }), EXIT_CODES.invalidInput, removed.join(' '))
+    assert.match(JSON.parse(cap.getStdout()).error.message, /^Unknown command/)
+  }
+
+  const schemaCap = captureIo()
+  assert.equal(await runCli(['schema'], { io: schemaCap.io, env: {} }), EXIT_CODES.ok)
+  const ops = JSON.parse(schemaCap.getStdout()).data.operations as Array<{ operationId: string; cliCommand: string }>
+  assert.equal(ops.find((op) => op.operationId === 'sendMail')?.cliCommand, 'mail send')
+  assert.equal(ops.find((op) => op.operationId === 'getMailCapabilities')?.cliCommand, 'capabilities')
 })

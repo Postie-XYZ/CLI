@@ -104,20 +104,20 @@ const argumentsByName: Record<string, [string, string]> = {
 const examples: Record<string, string[]> = {
   'auth import': ['--profile work --token-stdin < key.txt'],
   'auth list': ['--check'],
-  'messages list': ['--mailbox mb_123 --q "meeting notes"', '--mailbox me@example.com --fields id,subject --all --max-items 50'],
-  'messages attachment download': ['msg_123 att_123 --out report.pdf'],
-  'messages delete-forever': ['msg_123 --confirm --yes'],
-  'labels list': ['--mailbox mb_123'],
-  'signatures list': ['--mailbox mb_123'],
-  'actions run': ['--action read --mailbox mb_123 --message msg_123'],
-  'actions mark-all-read': ['--mailbox mb_123 --folder inbox'],
-  snooze: ['--mailbox mb_123 --thread th_123 --until 2030-01-01T09:00:00Z'],
-  unsnooze: ['--mailbox mb_123 --thread th_123'],
-  'drafts save': ['--mailbox mb_123 --subject "Meeting notes"'],
-  'drafts attachments add': ['draft_123 --file report.pdf'],
-  'drafts attachments get': ['draft_123 att_123 --out report.pdf'],
-  'compose preview': ['--mailbox mb_123 --from me@example.com --to team@example.com'],
-  send: ['--dry-run --mailbox me@example.com --from me@example.com --to team@example.com', '--yes --mailbox mb_123 --from me@example.com --to team@example.com --subject Hello --body "Hi there"'],
+  'mail messages list': ['--mailbox mb_123 --q "meeting notes"', '--mailbox me@example.com --fields id,subject --all --max-items 50'],
+  'mail messages attachment download': ['msg_123 att_123 --out report.pdf'],
+  'mail messages delete-forever': ['msg_123 --confirm --yes'],
+  'mail labels list': ['--mailbox mb_123'],
+  'mail signatures list': ['--mailbox mb_123'],
+  'mail actions run': ['--action read --mailbox mb_123 --message msg_123'],
+  'mail actions mark-all-read': ['--mailbox mb_123 --folder inbox'],
+  'mail snooze': ['--mailbox mb_123 --thread th_123 --until 2030-01-01T09:00:00Z'],
+  'mail unsnooze': ['--mailbox mb_123 --thread th_123'],
+  'mail drafts save': ['--mailbox mb_123 --subject "Meeting notes"'],
+  'mail drafts attachments add': ['draft_123 --file report.pdf'],
+  'mail drafts attachments get': ['draft_123 att_123 --out report.pdf'],
+  'mail compose preview': ['--mailbox mb_123 --from me@example.com --to team@example.com'],
+  'mail send': ['--dry-run --mailbox me@example.com --from me@example.com --to team@example.com', '--yes --mailbox mb_123 --from me@example.com --to team@example.com --subject Hello --body "Hi there"'],
   'dispatch list': ['--folder /Reports --fields id,name --all', '--shared --limit 25'],
   'dispatch info': ['/Reports/2026/report.pdf'],
   'dispatch resolve': ['/Reports/2026'],
@@ -193,14 +193,14 @@ const aliases: Record<string, string[]> = {
   version: ['V'],
 }
 const limits: Record<string, number> = {
-  'messages list': 25,
+  'mail messages list': 25,
   'workspaces list': 100,
-  'recipients list': 20,
-  'outbox list': 50,
+  'mail recipients list': 20,
+  'mail outbox list': 50,
 }
 const collections: Record<string, string[]> = {
-  'messages list': [...SCHEMA_FIELDS.MessageSummary],
-  'mailboxes list': [...SCHEMA_FIELDS.Mailbox],
+  'mail messages list': [...SCHEMA_FIELDS.MessageSummary],
+  'mail mailboxes list': [...SCHEMA_FIELDS.Mailbox],
   'workspaces list': [...SCHEMA_FIELDS.Workspace],
   'dispatch list': [...SCHEMA_FIELDS.DispatchItem],
 }
@@ -224,8 +224,8 @@ const localWrites = [
   'auth logout',
   'auth use',
   'dispatch download',
-  'messages attachment download',
-  'drafts attachments get',
+  'mail messages attachment download',
+  'mail drafts attachments get',
 ]
 
 interface Definition {
@@ -252,7 +252,7 @@ export function define({ command, operationId, summary, args = [], required = []
       choices: name === 'shell' ? shells : [],
     }
   })
-  const supportsDryRun = ['send', 'dispatch upload', 'dispatch share create'].includes(command)
+  const supportsDryRun = ['mail send', 'dispatch upload', 'dispatch share create'].includes(command)
   const selectableFields = collections[command]
   const local = [...required, ...optional]
   if (supportsDryRun) local.push('dry-run')
@@ -271,7 +271,7 @@ export function define({ command, operationId, summary, args = [], required = []
     let description = options[name]
     if (name === 'space' && args.includes('itemId')) description = 'Space for an absolute path (lookup needs dispatch:read)'
     if (command === 'doctor' && name === 'timeout') description = 'Per-request timeout (default 5000 ms, maximum 10000 ms)'
-    if (name === 'dry-run' && command === 'send') description = 'Preview only, even with --yes. Requires Mail read and send access.'
+    if (name === 'dry-run' && command === 'mail send') description = 'Preview only, even with --yes. Requires Mail read and send access.'
     if (name === 'dry-run' && command === 'dispatch upload') description = 'Check the file and destination without uploading. Requires read and add access.'
     if (name === 'dry-run' && command === 'dispatch share create') description = 'Check sharing without publishing a link or reading a password.'
     if (name === 'fields') description += ' (' + selectableFields.join(', ') + ')'
@@ -306,7 +306,7 @@ export function define({ command, operationId, summary, args = [], required = []
       repeatable:
         ['attach', 'message', 'thread'].includes(name) || (name === 'to' && command === 'dispatch share create'),
       default: name === 'timeout' ? (command === 'doctor' ? 5000 : 15000) : name === 'days' ? 14 : name === 'limit' ? limits[command] : undefined,
-      maximum: name === 'limit' ? (command === 'recipients list' ? 50 : 100) : undefined,
+      maximum: name === 'limit' ? (command === 'mail recipients list' ? 50 : 100) : undefined,
     }
   })
   const usage = [
@@ -321,9 +321,9 @@ export function define({ command, operationId, summary, args = [], required = []
       }),
   ].join(' ')
   const samples = examples[command] ?? [positional.map((a) => argumentsByName[a.name][1]).join(' ')]
-  const writesServer = operation?.method === 'POST' && !['messages batch-get', 'compose preview'].includes(command)
+  const writesServer = operation?.method === 'POST' && !['mail messages batch-get', 'mail compose preview'].includes(command)
   const conditionalPermissions = {
-    ...(command === 'send' ? { attach: API_OPERATIONS.find(op => op.operationId === 'addDraftAttachment')?.permission } : {}),
+    ...(command === 'mail send' ? { attach: API_OPERATIONS.find(op => op.operationId === 'addDraftAttachment')?.permission } : {}),
     ...(local.includes('mailbox') ? { mailboxAddress: 'mail:read' } : {}),
     ...(command === 'dispatch share create' ? { absolutePath: 'dispatch:read' } : {}),
   }
@@ -331,7 +331,7 @@ export function define({ command, operationId, summary, args = [], required = []
     command,
     operationId,
     summary,
-    usage: command === 'send' ? usage.replace('--yes', '(--yes | --dry-run)').replace(' [--dry-run]', '') : usage,
+    usage: command === 'mail send' ? usage.replace('--yes', '(--yes | --dry-run)').replace(' [--dry-run]', '') : usage,
     selectableFields,
     arguments: positional,
     options: flags,
@@ -343,9 +343,9 @@ export function define({ command, operationId, summary, args = [], required = []
     ...(supportsDryRun
       ? {
           dryRun: {
-            waives: command === 'send' ? ['yes'] : command === 'dispatch share create' ? ['password-stdin'] : [],
+            waives: command === 'mail send' ? ['yes'] : command === 'dispatch share create' ? ['password-stdin'] : [],
             readPermission:
-              command === 'send'
+              command === 'mail send'
                 ? 'mail:read'
                 : command === 'dispatch upload'
                   ? 'dispatch:read'
@@ -437,8 +437,8 @@ export function validate(
   }
   for (const flag of spec.options) {
     if (!flag.required || seen.has(flag.name)) continue
-    if (spec.command === 'send' && flag.name === 'yes' && seen.has('dry-run')) continue
-    if (spec.command === 'messages delete-forever')
+    if (spec.command === 'mail send' && flag.name === 'yes' && seen.has('dry-run')) continue
+    if (spec.command === 'mail messages delete-forever')
       throw invalidInput(
         'Permanent deletion is irreversible. Pass both --confirm and --yes to proceed.',
         'confirmation_required',

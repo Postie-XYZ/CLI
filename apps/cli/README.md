@@ -22,9 +22,9 @@ Use `postie` in your terminal to find messages, prepare mail and work with Dispa
 4. **Read a message.** Replace `me@example.com` with an address from the first command. Copy a message ID from the second command in place of `MESSAGE_ID`.
 
    ```bash
-   postie mailboxes list
-   postie messages list --mailbox me@example.com --limit 5
-   postie messages get MESSAGE_ID
+   postie mail mailboxes list
+   postie mail messages list --mailbox me@example.com --limit 5
+   postie mail messages get MESSAGE_ID
    ```
 
 5. **Find your files.** Run `postie dispatch spaces` to see the spaces you can access. Run `postie dispatch list` for your own files or `postie dispatch list --space SPACE_ID` for a shared space.
@@ -38,24 +38,24 @@ Replace example addresses, IDs and paths with your own values. Run `postie --hel
 Search for an invoice, narrow the results to the details you need and open a message by ID.
 
 ```bash
-postie messages list --mailbox me@example.com --q invoice --fields id,subject,from
-postie messages get MESSAGE_ID
+postie mail messages list --mailbox me@example.com --q invoice --fields id,subject,from
+postie mail messages get MESSAGE_ID
 ```
 
 Lists in the terminal show copyable IDs and use stacked fields when a table would be too wide. A dash in the unread column means Postie has no read status for you. Where another page exists, the next command includes the cursor and current filters. Review search text before copying that command into shared logs.
 
-To list one label's mail, add `--label-id LABEL_ID`; `postie labels list --mailbox me@example.com` shows the IDs. A label includes its sublabels' mail unless you add `--label-scope direct`.
+To list one label's mail, add `--label-id LABEL_ID`; `postie mail labels list --mailbox me@example.com` shows the IDs. A label includes its sublabels' mail unless you add `--label-scope direct`.
 
-`messages get` shows the plain text body. `messages batch-get` summarises each result without dumping original mail or attachment bytes. Use `--json` for complete records. Schema output stays JSON.
+`mail messages get` shows the plain text body. `mail messages batch-get` summarises each result without dumping original mail or attachment bytes. Use `--json` for complete records. Schema output stays JSON.
 
 ### Save a draft
 
 This creates a draft in your mailbox. You can review it in Mail or find it again with the CLI.
 
 ```bash
-postie drafts save --mailbox me@example.com --to team@example.com --subject Update --body "The report is ready."
-postie drafts list --mailbox me@example.com
-postie drafts get DRAFT_ID
+postie mail drafts save --mailbox me@example.com --to team@example.com --subject Update --body "The report is ready."
+postie mail drafts list --mailbox me@example.com
+postie mail drafts get DRAFT_ID
 ```
 
 ### Preview and send a message
@@ -63,14 +63,14 @@ postie drafts get DRAFT_ID
 Use an address you can send from. This example checks the recipients and sender without sending anything.
 
 ```bash
-postie send --dry-run --mailbox me@example.com --from me@example.com --to team@example.com --subject Update --body "The report is ready."
+postie mail send --dry-run --mailbox me@example.com --from me@example.com --to team@example.com --subject Update --body "The report is ready."
 ```
 
-Review any blocked or unknown checks in the [preview](#diagnostics-and-previews). To send this message, replace `--dry-run` with `--yes`. To include a file, add `--attach ./report.pdf` before previewing. Repeat `--attach` for more files. Use `postie signatures list --mailbox me@example.com` to find a signature for `--signature ID`.
+Review any blocked or unknown checks in the [preview](#diagnostics-and-previews). To send this message, replace `--dry-run` with `--yes`. To include a file, add `--attach ./report.pdf` before previewing. Repeat `--attach` for more files. Use `postie mail signatures list --mailbox me@example.com` to find a signature for `--signature ID`.
 
 ### Format a message
 
-These options work with `send` and `drafts save`.
+These options work with `mail send` and `mail drafts save`.
 
 | What you want | Option |
 | --- | --- |
@@ -141,10 +141,10 @@ Start with `postie doctor`. It checks your profile, sign-in, server connection a
 | Your shell cannot find `postie` | Repeat the build and link steps under [Get started](#get-started). Check that the npm global bin directory is on your shell's search path. |
 | You see the wrong account or server | Run `postie auth list`. Try `postie doctor --profile NAME` and check [which credential wins](#credential-precedence). |
 | Sign-in expired or a key is rejected | Run `postie auth list --check`. Sign in again for an expired session or replace the rejected key. |
-| A mailbox address fails | Run `postie mailboxes list` in the right workspace. Use the mailbox ID if you lack permission to look up addresses. |
+| A mailbox address fails | Run `postie mail mailboxes list` in the right workspace. Use the mailbox ID if you lack permission to look up addresses. |
 | A file path fails | Check `postie dispatch spaces` and specify `--space SPACE_ID`. Use an item ID for a folder shared directly with you. |
 | A list looks incomplete | Follow the next command shown in the terminal or see [continuing a list](#continuing-a-list). |
-| A send has no receipt | Check `postie sends get OPERATION_ID` with the same profile and workspace before trying again. A missing status does not prove the send failed. |
+| A send has no receipt | Check `postie mail sends get OPERATION_ID` with the same profile and workspace before trying again. A missing status does not prove the send failed. |
 
 ## Help
 
@@ -290,17 +290,17 @@ In normal output an error reads `Error: <message>`, followed by what to do next 
 
 - Requests use `redirect: 'error'` so `Authorization: Bearer` headers are never forwarded to another host.
 - Only idempotent `GET` requests are retried (up to 2 times on `429` or `503`). `POST` requests are never auto-retried.
-- `postie send` requires `--yes`. For unattended sends, generate and save a unique `--operation-id` before starting the CLI. This lets you check the outcome even if the process dies. Otherwise the CLI generates a UUID.
-- If submission loses its receipt, the error includes `error.operationId`, `error.outcome` set to `unknown`, and `retryable: false`. Check `postie sends get <operationId>` with the same profile and workspace. A missing status alone does not prove failure. Avoid resending or recreating an attachment draft until the outcome is confirmed.
-- `postie messages delete-forever` requires both `--confirm` and `--yes`.
+- `postie mail send` requires `--yes`. For unattended sends, generate and save a unique `--operation-id` before starting the CLI. This lets you check the outcome even if the process dies. Otherwise the CLI generates a UUID.
+- If submission loses its receipt, the error includes `error.operationId`, `error.outcome` set to `unknown`, and `retryable: false`. Check `postie mail sends get <operationId>` with the same profile and workspace. A missing status alone does not prove failure. Avoid resending or recreating an attachment draft until the outcome is confirmed.
+- `postie mail messages delete-forever` requires both `--confirm` and `--yes`.
 
 ### Selecting and streaming results
 
 ```bash
-postie messages list --mailbox me@example.com --q invoice --fields id,subject,from --all --max-items 50
+postie mail messages list --mailbox me@example.com --q invoice --fields id,subject,from --all --max-items 50
 postie dispatch list --folder /Reports --fields id,name,sizeBytes --all
 postie workspaces list --fields id,name
-postie mailboxes list --fields id,address,addresses --jsonl
+postie mail mailboxes list --fields id,address,addresses --jsonl
 ```
 
 - `--fields` selects top-level fields in the order given. See the command's `--help` or JSON help's `selectableFields`. Selection happens locally after the API responds. Objects such as `from` stay intact, nulls stay null and absent optional fields stay absent. Dispatch keeps the surrounding `data.items` structure in JSON.
@@ -334,10 +334,10 @@ This index highlights common options. Run any command with `--help` for all requ
 | Discovery | `health`, `me`, `workspaces list`, `capabilities`, `schema [--remote]` |
 | Diagnostics | `doctor [--profile NAME] [--workspace ID]` |
 | Auth | `auth login [--no-browser]`, `auth import --token-stdin`, `auth status`, `auth list [--check]`, `auth use <profile> [--workspace ID]`, `auth logout` |
-| Mailboxes & reads | `mailboxes list`, `messages list`, `messages get <id>`, `messages batch-get <id>...`, `messages attachment download <msgId> <attId> --out <path>`, `messages reply-context <id>`, `labels list`, `signatures list`, `recipients list`, `outbox list`, `outbox get <id>` |
-| Actions & snooze | `actions run`, `actions undo <token>`, `actions mark-all-read`, `snooze`, `unsnooze`, `messages delete-forever <id> --confirm --yes` |
-| Drafts & compose | `drafts list`, `drafts get <id>`, `drafts save`, `drafts discard <id>`, `drafts attachments add\|get\|remove`, `compose preview` |
-| Sending | `send (--dry-run \| --yes) [--attach PATH]... [--signature ID] [--plain] [--operation-id <id>] [--immediate]`, `sends get <operationId>`, `sends cancel <operationId>`, `outbox retry <outboxId>` |
+| Mailboxes & reads | `mail mailboxes list`, `mail messages list`, `mail messages get <id>`, `mail messages batch-get <id>...`, `mail messages attachment download <msgId> <attId> --out <path>`, `mail messages reply-context <id>`, `mail labels list`, `mail signatures list`, `mail recipients list`, `mail outbox list`, `mail outbox get <id>` |
+| Actions & snooze | `mail actions run`, `mail actions undo <token>`, `mail actions mark-all-read`, `mail snooze`, `mail unsnooze`, `mail messages delete-forever <id> --confirm --yes` |
+| Drafts & compose | `mail drafts list`, `mail drafts get <id>`, `mail drafts save`, `mail drafts discard <id>`, `mail drafts attachments add\|get\|remove`, `mail compose preview` |
+| Sending | `mail send (--dry-run \| --yes) [--attach PATH]... [--signature ID] [--plain] [--operation-id <id>] [--immediate]`, `mail sends get <operationId>`, `mail sends cancel <operationId>`, `mail outbox retry <outboxId>` |
 | Dispatch | `dispatch spaces`, `dispatch list`, `dispatch resolve`, `dispatch info ID_OR_PATH`, `dispatch view ID_OR_PATH`, `dispatch download ID_OR_PATH`, `dispatch upload PATH [--dry-run]`, `dispatch mkdir`, `dispatch uploads abort`, `dispatch trash`, `dispatch restore`, `dispatch share list`, `dispatch share create ID_OR_PATH --access ACCESS [--dry-run]`, `dispatch share revoke` (see [Dispatch files](#dispatch-files)) |
 
 Global flags include `--json`, `--profile <name>`, `--api-url <url>`, `--workspace <id>`, `--timeout <ms>`, `-V`/`--version`, `-h`/`--help`.
