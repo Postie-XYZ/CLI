@@ -80,7 +80,7 @@ export const OPERATION_COMMANDS: Record<Exclude<ApiOperationId, 'signOut'>, Comm
   listMessages: define({ command: 'mail messages list', operationId: 'listMessages', summary: 'List or search messages in a mailbox.', required: ['mailbox'], optional: ['folder', 'label-id', 'label-scope', 'thread-id', 'q', 'limit', 'cursor'] }),
   getMessage: define({ command: 'mail messages get', operationId: 'getMessage', summary: 'Read one message body, recipients and attachments.', args: ['messageId'] }),
   getMessageBatch: define({ command: 'mail messages batch-get', operationId: 'getMessageBatch', summary: 'Read up to 25 messages at once, as originals where Postie kept them.', args: ['messageId...'] }),
-  getAttachment: define({ command: 'mail messages attachment download', operationId: 'getAttachment', summary: 'Download one message attachment.', args: ['messageId', 'attachmentId'], required: ['out'], optional: ['disposition'] }),
+  getAttachment: define({ command: 'mail messages attachments get', operationId: 'getAttachment', summary: 'Download one message attachment.', args: ['messageId', 'attachmentId'], required: ['out'], optional: ['disposition'] }),
   getReplyContext: define({ command: 'mail messages reply-context', operationId: 'getReplyContext', summary: 'Resolve reply, reply-all or forward recipients and quote.', args: ['messageId'], optional: ['mode'] }),
   deleteMessageForever: define({ command: 'mail messages delete-forever', operationId: 'deleteMessageForever', summary: 'Permanently delete a message already in Trash.', args: ['messageId'], required: ['confirm', 'yes'] }),
   listLabels: define({ command: 'mail labels list', operationId: 'listLabels', summary: 'List labels in a mailbox.', required: ['mailbox'] }),
@@ -1071,7 +1071,7 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
           writeSuccess(io, mode, { data: res.data, requestId: res.requestId })
           return EXIT_CODES.ok
         }
-        if (mSub === 'attachment' && mSub2 === 'download') {
+        if (mSub === 'attachments' && mSub2 === 'get') {
           const messageId = requirePositional(mailArgs, 3, 'messageId')
           const attachmentId = requirePositional(mailArgs, 4, 'attachmentId')
           const outPath = requireFlag(parsed, 'out')

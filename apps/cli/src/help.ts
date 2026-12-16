@@ -6,7 +6,7 @@ const groups: Record<string, string> = {
   mail: 'Read, organise, draft and send mail.',
   'mail mailboxes': 'Find readable mailboxes.',
   'mail messages': 'Find, read and manage messages.',
-  'mail messages attachment': 'Download message attachments.',
+  'mail messages attachments': 'Download message attachments.',
   'mail labels': 'Browse mailbox labels.',
   'mail signatures': 'Browse mailbox signatures.',
   'mail recipients': 'Find recipient addresses.',
@@ -16,8 +16,8 @@ const groups: Record<string, string> = {
   'mail drafts attachments': 'Manage attachments on a draft.',
   'mail sends': 'Check or cancel a send.',
   dispatch: 'Manage files, folders and sharing in Dispatch.',
-  'dispatch uploads': 'Manage unfinished uploads.',
-  'dispatch share': 'Manage share links.',
+  'dispatch spaces': 'Find Dispatch spaces.',
+  'dispatch share-links': 'Manage share links.',
 }
 
 type Row = [string, string]

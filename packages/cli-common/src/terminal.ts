@@ -16,7 +16,7 @@ const fields: Record<string, string[]> = {
   'mail messages list': ['id', 'unread', 'from', 'subject', 'receivedAt'],
   'mail drafts list': ['id', 'revision', 'to', 'subject', 'updatedAt'],
   'mail outbox list': ['id', 'status', 'to', 'subject', 'errorMessage'],
-  'dispatch share list': ['id', 'access', 'status', 'expiresAt', 'revokedAt'],
+  'dispatch share-links list': ['id', 'access', 'status', 'expiresAt', 'revokedAt'],
   'mail labels list': ['id', 'name'],
   'mail recipients list': ['email', 'name'],
 }
@@ -56,7 +56,7 @@ export function terminalResult(command: string, data: unknown, width: number, se
   if (!data || typeof data !== 'object') return display('', data)
   if (!Array.isArray(data)) {
     const row = data as Row
-    if (command === 'dispatch share list' && Array.isArray(row.links)) {
+    if (command === 'dispatch share-links list' && Array.isArray(row.links)) {
       return [details({ canCreate: row.canCreate, maxLinkDays: row.maxLinkDays }), terminalResult(command, row.links, width)].join('\n\n')
     }
     if (command === 'mail messages get') {

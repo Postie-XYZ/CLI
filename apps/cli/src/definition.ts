@@ -105,7 +105,7 @@ const examples: Record<string, string[]> = {
   'auth import': ['--profile work --token-stdin < key.txt'],
   'auth list': ['--check'],
   'mail messages list': ['--mailbox mb_123 --q "meeting notes"', '--mailbox me@example.com --fields id,subject --all --max-items 50'],
-  'mail messages attachment download': ['msg_123 att_123 --out report.pdf'],
+  'mail messages attachments get': ['msg_123 att_123 --out report.pdf'],
   'mail messages delete-forever': ['msg_123 --confirm --yes'],
   'mail labels list': ['--mailbox mb_123'],
   'mail signatures list': ['--mailbox mb_123'],
@@ -121,7 +121,7 @@ const examples: Record<string, string[]> = {
   'dispatch info': ['/Reports/2026/report.pdf'],
   'dispatch resolve': ['/Reports/2026'],
   'dispatch upload': ['report.pdf', 'report.pdf --folder /Documents', 'report.pdf --name "Annual Report.pdf"'],
-  'dispatch share create': ['item_123 --access email --to team@example.com --days 7'],
+  'dispatch share-links create': ['item_123 --access email --to team@example.com --days 7'],
 }
 
 const values: Record<string, string> = {
@@ -223,7 +223,7 @@ const localWrites = [
   'auth logout',
   'auth use',
   'dispatch download',
-  'mail messages attachment download',
+  'mail messages attachments get',
   'mail drafts attachments get',
 ]
 
@@ -251,7 +251,7 @@ export function define({ command, operationId, summary, args = [], required = []
       choices: name === 'shell' ? shells : [],
     }
   })
-  const supportsDryRun = ['mail send', 'dispatch upload', 'dispatch share create'].includes(command)
+  const supportsDryRun = ['mail send', 'dispatch upload', 'dispatch share-links create'].includes(command)
   const selectableFields = collections[command]
   const local = [...required, ...optional]
   if (supportsDryRun) local.push('dry-run')
@@ -272,7 +272,7 @@ export function define({ command, operationId, summary, args = [], required = []
     if (command === 'doctor' && name === 'timeout') description = 'Per-request timeout (default 5000 ms, maximum 10000 ms)'
     if (name === 'dry-run' && command === 'mail send') description = 'Preview only, even with --yes. Requires Mail read and send access.'
     if (name === 'dry-run' && command === 'dispatch upload') description = 'Check the file and destination without uploading. Requires read and add access.'
-    if (name === 'dry-run' && command === 'dispatch share create') description = 'Check sharing without publishing a link or reading a password.'
+    if (name === 'dry-run' && command === 'dispatch share-links create') description = 'Check sharing without publishing a link or reading a password.'
     if (name === 'fields') description += ' (' + selectableFields.join(', ') + ')'
     if (command === 'dispatch list' && name === 'limit') description = 'Request one page of 1–100 items'
     if (command === 'dispatch list' && name === 'cursor') description = 'Continue with the same --limit and filters'
@@ -280,7 +280,7 @@ export function define({ command, operationId, summary, args = [], required = []
     if (name === 'folder' && command.startsWith('dispatch '))
       description = 'Folder ID or absolute path such as /Reports'
     if (name === 'out' && command === 'dispatch download') description = 'Local path or - for stdout'
-    if (name === 'to' && command === 'dispatch share create')
+    if (name === 'to' && command === 'dispatch share-links create')
       description = 'Allowed addresses for email access (repeatable)'
     if (name === 'profile' && ['auth import', 'auth login'].includes(command))
       description = 'Name for the saved profile'
@@ -303,7 +303,7 @@ export function define({ command, operationId, summary, args = [], required = []
       required: required.includes(name),
       global: inherited.includes(name),
       repeatable:
-        ['attach', 'message', 'thread'].includes(name) || (name === 'to' && command === 'dispatch share create'),
+        ['attach', 'message', 'thread'].includes(name) || (name === 'to' && command === 'dispatch share-links create'),
       default: name === 'timeout' ? (command === 'doctor' ? 5000 : 15000) : name === 'days' ? 14 : name === 'limit' ? limits[command] : undefined,
       maximum: name === 'limit' ? (command === 'mail recipients list' ? 50 : 100) : undefined,
     }
@@ -324,7 +324,7 @@ export function define({ command, operationId, summary, args = [], required = []
   const conditionalPermissions = {
     ...(command === 'mail send' ? { attach: API_OPERATIONS.find(op => op.operationId === 'addDraftAttachment')?.permission } : {}),
     ...(local.includes('mailbox') ? { mailboxAddress: 'mail:read' } : {}),
-    ...(command === 'dispatch share create' ? { absolutePath: 'dispatch:read' } : {}),
+    ...(command === 'dispatch share-links create' ? { absolutePath: 'dispatch:read' } : {}),
   }
   return {
     command,
@@ -342,7 +342,7 @@ export function define({ command, operationId, summary, args = [], required = []
     ...(supportsDryRun
       ? {
           dryRun: {
-            waives: command === 'mail send' ? ['yes'] : command === 'dispatch share create' ? ['password-stdin'] : [],
+            waives: command === 'mail send' ? ['yes'] : command === 'dispatch share-links create' ? ['password-stdin'] : [],
             readPermission:
               command === 'mail send'
                 ? 'mail:read'
@@ -355,7 +355,7 @@ export function define({ command, operationId, summary, args = [], required = []
     conflicts: exclusions.filter((pair) => pair.every((name) => local.includes(name) || inherited.includes(name))),
     requiresTargets: local.includes('targets-json'),
     requiresByAccess:
-      command === 'dispatch share create' ? { email: 'to', password: 'password-stdin' } : undefined,
+      command === 'dispatch share-links create' ? { email: 'to', password: 'password-stdin' } : undefined,
   }
 }
 

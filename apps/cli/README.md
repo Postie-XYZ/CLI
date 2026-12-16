@@ -27,7 +27,7 @@ Use `postie` in your terminal to find messages, prepare mail and work with Dispa
    postie mail messages get MESSAGE_ID
    ```
 
-5. **Find your files.** Run `postie dispatch spaces` to see the spaces you can access. Run `postie dispatch list` for your own files or `postie dispatch list --space SPACE_ID` for a shared space.
+5. **Find your files.** Run `postie dispatch spaces list` to see the spaces you can access. Run `postie dispatch list` for your own files or `postie dispatch list --space SPACE_ID` for a shared space.
 
 Replace example addresses, IDs and paths with your own values. Run `postie --help` at any time, even before signing in.
 
@@ -96,7 +96,7 @@ postie dispatch download /Reports/report.pdf --out ./report.pdf
 
 ```bash
 postie dispatch upload ./report.pdf --folder /Reports --dry-run
-postie dispatch share create /Reports/report.pdf --access email --to team@example.com --days 7 --dry-run
+postie dispatch share-links create /Reports/report.pdf --access email --to team@example.com --days 7 --dry-run
 ```
 
 Remove `--dry-run` only when you're ready to upload or create a link. A same-name upload replaces the file and keeps the previous version. **Save the link when it appears.** Postie shows it once.
@@ -104,7 +104,7 @@ Remove `--dry-run` only when you're ready to upload or create a link. A same-nam
 For password access, preview with `--access password`. To create the link, supply the password through standard input from a secure source. This command creates a real link using the value of `PASSWORD`.
 
 ```bash
-printf '%s\n' "$PASSWORD" | postie dispatch share create /Reports/report.pdf --access password --days 7 --password-stdin
+printf '%s\n' "$PASSWORD" | postie dispatch share-links create /Reports/report.pdf --access password --days 7 --password-stdin
 ```
 
 ### Permissions and paths
@@ -112,12 +112,12 @@ printf '%s\n' "$PASSWORD" | postie dispatch share create /Reports/report.pdf --a
 | Permission | Commands under `postie dispatch` |
 | --- | --- |
 | Read files | `spaces`, `list`, `resolve`, `info`, `view`, `download` |
-| Add files | `upload`, `mkdir`, `uploads abort` |
+| Add files | `upload`, `create-folder`, `abort-upload` |
 | Remove files | `trash`, `restore` |
-| Share files | `share list`, `share create`, `share revoke` |
+| Share files | `share-links list`, `share-links create`, `share-links revoke` |
 
 - **Pages** work for folder listings, searches, Trash, and shared items ([Dispatch paging](../../docs/api/README.md#dispatch-endpoints)). Use `--limit 1` through `--limit 100`, then repeat with `--cursor TOKEN` until `page.nextCursor` is `null`. Without paging options, the server returns a capped single response.
-- **Path arguments** work with `dispatch info`, `view`, `download` and `share create`. Use `--space ID` with an absolute path for another space. Lookup needs `dispatch:read`. View and download require a file. Share links can target files or folders. Trash and restore require IDs.
+- **Path arguments** work with `dispatch info`, `view`, `download` and `share-links create`. Use `--space ID` with an absolute path for another space. Lookup needs `dispatch:read`. View and download require a file. Share links can target files or folders. Trash and restore require IDs.
 - **Resolve a path** with `postie dispatch resolve /Reports/report.pdf` to get the item ID and kind even beyond the first page. Use an ID if you have access only through a folder grant.
 - **Folders** can be given by ID or as a path from the top of the space: `--folder /Transfer/2026`. Names match ignoring case.
 - **Search results** (`list --q`) show each item's folder path.
@@ -142,13 +142,13 @@ Start with `postie doctor`. It checks your profile, sign-in, server connection a
 | You see the wrong account or server | Run `postie auth list`. Try `postie doctor --profile NAME` and check [which credential wins](#credential-precedence). |
 | Sign-in expired or a key is rejected | Run `postie auth list --check`. Sign in again for an expired session or replace the rejected key. |
 | A mailbox address fails | Run `postie mail mailboxes list` in the right workspace. Use the mailbox ID if you lack permission to look up addresses. |
-| A file path fails | Check `postie dispatch spaces` and specify `--space SPACE_ID`. Use an item ID for a folder shared directly with you. |
+| A file path fails | Check `postie dispatch spaces list` and specify `--space SPACE_ID`. Use an item ID for a folder shared directly with you. |
 | A list looks incomplete | Follow the next command shown in the terminal or see [continuing a list](#continuing-a-list). |
 | A send has no receipt | Check `postie mail sends get OPERATION_ID` with the same profile and workspace before trying again. A missing status does not prove the send failed. |
 
 ## Help
 
-Run `postie` to see top-level commands. Each group lists its immediate choices, even when it has only one. Try `postie dispatch`, then `postie dispatch share`, then `postie dispatch share create --help` for arguments, options and examples. Use `-h` or `--help` at any level without signing in. Help never runs the operation.
+Run `postie` to see top-level commands. Each group lists its immediate choices, even when it has only one. Try `postie dispatch`, then `postie dispatch share-links`, then `postie dispatch share-links create --help` for arguments, options and examples. Use `-h` or `--help` at any level without signing in. Help never runs the operation.
 
 Run `postie dispatch upload --help --json` to discover arguments, options, choices, aliases, conflicts, examples, permissions and whether the command can change data. A permission describes the API requirement. Use `postie mail capabilities` to check your own Mail access. Local `postie schema` lists API operations and their CLI names without renewing a session. If the saved configuration is unreadable, its server is reported as null.
 
@@ -171,7 +171,7 @@ postie completion fish | source
 postie completion powershell | Out-String | Invoke-Expression
 ```
 
-Try Tab after `postie dispatch sh` or `postie dispatch share create item_123 --access `. Completion uses the local command definitions. It never queries your account. Postie leaves startup files alone. The completion command emits raw script text even in a pipe and rejects `--json`.
+Try Tab after `postie dispatch sh` or `postie dispatch share-links create item_123 --access `. Completion uses the local command definitions. It never queries your account. Postie leaves startup files alone. The completion command emits raw script text even in a pipe and rejects `--json`.
 
 ## Authentication and profiles
 
@@ -334,11 +334,11 @@ This index highlights common options. Run any command with `--help` for all requ
 | Discovery | `workspaces list`, `schema [--remote]` |
 | Diagnostics | `doctor [--profile NAME] [--workspace ID]` |
 | Auth | `auth login [--no-browser]`, `auth import --token-stdin`, `auth status`, `auth list [--check]`, `auth use <profile> [--workspace ID]`, `auth logout` |
-| Mailboxes & reads | `mail capabilities`, `mail mailboxes list`, `mail messages list`, `mail messages get <id>`, `mail messages batch-get <id>...`, `mail messages attachment download <msgId> <attId> --out <path>`, `mail messages reply-context <id>`, `mail labels list`, `mail signatures list`, `mail recipients list`, `mail outbox list`, `mail outbox get <id>` |
+| Mailboxes & reads | `mail capabilities`, `mail mailboxes list`, `mail messages list`, `mail messages get <id>`, `mail messages batch-get <id>...`, `mail messages attachments get <msgId> <attId> --out <path>`, `mail messages reply-context <id>`, `mail labels list`, `mail signatures list`, `mail recipients list`, `mail outbox list`, `mail outbox get <id>` |
 | Actions | `mail actions run`, `mail actions undo <token>`, `mail actions mark-all-read`, `mail actions snooze`, `mail actions unsnooze`, `mail messages delete-forever <id> --confirm --yes` |
 | Drafts | `mail drafts list`, `mail drafts get <id>`, `mail drafts save`, `mail drafts discard <id>`, `mail drafts attachments add\|get\|remove` |
 | Sending | `mail send (--dry-run \| --yes) [--attach PATH]... [--signature ID] [--plain] [--operation-id <id>] [--immediate]`, `mail sends get <operationId>`, `mail sends cancel <operationId>`, `mail outbox retry <outboxId>` |
-| Dispatch | `dispatch spaces`, `dispatch list`, `dispatch resolve`, `dispatch info ID_OR_PATH`, `dispatch view ID_OR_PATH`, `dispatch download ID_OR_PATH`, `dispatch upload PATH [--dry-run]`, `dispatch mkdir`, `dispatch uploads abort`, `dispatch trash`, `dispatch restore`, `dispatch share list`, `dispatch share create ID_OR_PATH --access ACCESS [--dry-run]`, `dispatch share revoke` (see [Dispatch files](#dispatch-files)) |
+| Dispatch | `dispatch spaces list`, `dispatch list`, `dispatch resolve`, `dispatch info ID_OR_PATH`, `dispatch view ID_OR_PATH`, `dispatch download ID_OR_PATH`, `dispatch upload PATH [--dry-run]`, `dispatch create-folder`, `dispatch abort-upload`, `dispatch trash`, `dispatch restore`, `dispatch share-links list`, `dispatch share-links create ID_OR_PATH --access ACCESS [--dry-run]`, `dispatch share-links revoke` (see [Dispatch files](#dispatch-files)) |
 
 Global flags include `--json`, `--profile <name>`, `--api-url <url>`, `--workspace <id>`, `--timeout <ms>`, `-V`/`--version`, `-h`/`--help`.
 

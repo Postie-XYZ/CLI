@@ -18,7 +18,7 @@ const caps = { canWrite: true, canSend: true, mailboxes: [box] }
 const base = '/v1/workspaces/ws'
 const send = ['mail', 'send', '--mailbox', 'mb', '--from', 'me@example.org', '--to', 'you@example.org']
 const upload = ['dispatch', 'upload', import.meta.filename, '--dry-run']
-const share = ['dispatch', 'share', 'create', '/report', '--access', 'password', '--dry-run']
+const share = ['dispatch', 'share-links', 'create', '/report', '--access', 'password', '--dry-run']
 const target = { id: 'file', kind: 'file' }
 const page = { space: { id: 's', role: 'editor' }, items: [] }
 async function run(args: string[], replies: unknown[], options: RunCliOptions = {}, tty = false) {
@@ -69,7 +69,7 @@ test('only supported operations advertise previews. An invalid dry run never rea
     ALL_COMMANDS.filter((c) => c.supportsDryRun)
       .map((c) => c.command)
       .sort(),
-    ['dispatch share create', 'dispatch upload', 'mail send'],
+    ['dispatch share-links create', 'dispatch upload', 'mail send'],
   )
   for (const args of [
     ['dispatch', 'trash', 'item', '--dry-run'],
@@ -213,7 +213,7 @@ test('doctor redacts failures, skips dependencies and preserves the first error 
 test('a real share resolves its target again and sends the same audience and expiry as preview', async () => {
   const args = [
     'dispatch',
-    'share',
+    'share-links',
     'create',
     '/Team',
     '--access',

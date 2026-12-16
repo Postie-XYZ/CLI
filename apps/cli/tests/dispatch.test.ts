@@ -201,16 +201,16 @@ test('share create reads a password from stdin only, and prints the link once', 
     },
   })
   const refused = captureIo()
-  assert.equal(await runCli(['dispatch', 'share', 'create', 'it_1', '--workspace', 'ws_1', '--access', 'password'], { io: refused.io, env: ENV, fetchImpl }), EXIT_CODES.invalidInput)
+  assert.equal(await runCli(['dispatch', 'share-links', 'create', 'it_1', '--workspace', 'ws_1', '--access', 'password'], { io: refused.io, env: ENV, fetchImpl }), EXIT_CODES.invalidInput)
   assert.equal(bodies.length, 0)
 
   const cap = captureIo({ isTTY: true, stdin: 'correct horse\n' })
-  assert.equal(await runCli(['dispatch', 'share', 'create', 'it_1', '--workspace', 'ws_1', '--access', 'password', '--password-stdin', '--days', '3'], { io: cap.io, env: ENV, fetchImpl }), EXIT_CODES.ok)
+  assert.equal(await runCli(['dispatch', 'share-links', 'create', 'it_1', '--workspace', 'ws_1', '--access', 'password', '--password-stdin', '--days', '3'], { io: cap.io, env: ENV, fetchImpl }), EXIT_CODES.ok)
   assert.deepEqual(bodies[0], { access: 'password', expiresInDays: 3, password: 'correct horse' })
   assert.match(cap.out(), /https:\/\/dispatch\.example\.test\/s\/secret/)
 
   const email = captureIo()
-  assert.equal(await runCli(['dispatch', 'share', 'create', 'it_1', '--workspace', 'ws_1', '--access', 'email', '--to', 'a@example.com,b@example.com'], { io: email.io, env: ENV, fetchImpl }), EXIT_CODES.ok)
+  assert.equal(await runCli(['dispatch', 'share-links', 'create', 'it_1', '--workspace', 'ws_1', '--access', 'email', '--to', 'a@example.com,b@example.com'], { io: email.io, env: ENV, fetchImpl }), EXIT_CODES.ok)
   assert.deepEqual(bodies[1], { access: 'email', expiresInDays: 14, recipients: ['a@example.com', 'b@example.com'] })
 })
 
@@ -236,7 +236,7 @@ test('a Dispatch command picks the one workspace where Dispatch is allowed', asy
     'GET /v1/workspaces/ws_files/dispatch/spaces': () => json({ data: [{ ...space, role: 'manager' }], nextCursor: null, requestId: 'req_sp' }),
   })
   const cap = captureIo()
-  assert.equal(await runCli(['dispatch', 'spaces'], { io: cap.io, env: ENV, fetchImpl }), EXIT_CODES.ok, cap.out())
+  assert.equal(await runCli(['dispatch', 'spaces', 'list'], { io: cap.io, env: ENV, fetchImpl }), EXIT_CODES.ok, cap.out())
   assert.ok(calls.some((call) => call.url.endsWith('/v1/workspaces/ws_files/dispatch/spaces')))
 })
 
@@ -329,4 +329,25 @@ test('absolute paths use exact resolution for explicit pages, including names ou
   assert.deepEqual(Object.fromEntries(new URL(calls[1].url).searchParams), { spaceId: 'design', path })
   assert.equal(new URL(calls[2].url).searchParams.get('folderId'), 'nested')
   assert.deepEqual(JSON.parse(page.out()).page, { nextCursor: null })
+})
+
+test('create-folder and abort-upload call the folder and abort endpoints; old names are refused', async () => {
+  const { fetchImpl, calls } = fakeFetch({
+    [`POST ${WS}/folders`]: () => json({ data: { id: 'fo_1', name: 'Reports' }, requestId: 'req_f' }),
+    [`POST ${WS}/uploads/up_1/abort`]: () => json({ data: { aborted: true }, requestId: 'req_a' }),
+  })
+  const folder = captureIo()
+  assert.equal(await runCli(['dispatch', 'create-folder', 'Reports', '--workspace', 'ws_1'], { io: folder.io, env: ENV, fetchImpl }), EXIT_CODES.ok, folder.out())
+  assert.deepEqual(calls.at(-1)?.body, { name: 'Reports' })
+  const abort = captureIo()
+  assert.equal(await runCli(['dispatch', 'abort-upload', 'up_1', '--workspace', 'ws_1'], { io: abort.io, env: ENV, fetchImpl }), EXIT_CODES.ok, abort.out())
+  assert.ok(calls.at(-1)?.url.endsWith(`${WS}/uploads/up_1/abort`))
+
+  const before = calls.length
+  for (const old of [['dispatch', 'mkdir', 'x'], ['dispatch', 'uploads', 'abort', 'up_1'], ['dispatch', 'share', 'list', 'it_1'], ['mail', 'messages', 'attachment', 'download', 'm', 'a']]) {
+    const cap = captureIo()
+    assert.equal(await runCli([...old, '--workspace', 'ws_1'], { io: cap.io, env: ENV, fetchImpl }), EXIT_CODES.invalidInput, old.join(' '))
+    assert.match(JSON.parse(cap.out()).error.message, /^Unknown command/)
+  }
+  assert.equal(calls.length, before)
 })

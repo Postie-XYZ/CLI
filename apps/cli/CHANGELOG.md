@@ -9,6 +9,7 @@ What changed in each version of `postie`, newest first. The [README](README.md) 
 - Removed `mail compose preview`. `mail send --dry-run` runs the same outgoing-rules check.
 - Moved `capabilities` to `mail capabilities`.
 - Removed `health` and `me`. `postie doctor` checks that the server is answering, and `postie auth status` shows who the server sees as the caller.
+- Renamed commands to follow one naming pattern: `mail messages attachment download` is now `mail messages attachments get`, `dispatch spaces` is now `dispatch spaces list`, `dispatch mkdir` is now `dispatch create-folder`, `dispatch uploads abort` is now `dispatch abort-upload`, and `dispatch share list|create|revoke` is now `dispatch share-links list|create|revoke`.
 
 ## 1.0.0
 

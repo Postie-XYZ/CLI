@@ -185,7 +185,7 @@ test('address selection accepts primary and alias, refuses ambiguity before muta
 })
 
 test('absolute paths select a space, allow folder shares and block folder downloads', async () => {
-  const args = ['dispatch', 'share', 'create', '/Quarter 1/Report', '--access', 'anyone', '--space', 's']
+  const args = ['dispatch', 'share-links', 'create', '/Quarter 1/Report', '--access', 'anyone', '--space', 's']
   const folder = await invoke(['dispatch', 'download', '/Quarter 1'], [{ data: { kind: 'folder', id: 'f' } }])
   assert.equal(folder.code, 2)
   assert.equal(folder.calls.length, 1)

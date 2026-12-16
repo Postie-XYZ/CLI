@@ -64,11 +64,11 @@ test('offline discovery describes effects and permissions, and completion follow
 
 test('reject mistakes before credentials, network or stdin and suggest only unambiguous choices', async () => {
   for (const args of [
-    ['dispatch', 'shrae'],
+    ['dispatch', 'spcaes'],
     ['dispatch', 'upload', 'file', '--folde', 'x'],
     ['mail', 'send', '--yes', '--mailbox', 'mb', '--from', 'a', '--body-file', '-', '--trash'],
     ['auth', 'import', '--token-stdin', '--profile', 'a', '--profile', 'b'],
-    ['dispatch', 'share', 'create', 'id', '--access', 'password', '--password-stdin', '--days', 'abc'],
+    ['dispatch', 'share-links', 'create', 'id', '--access', 'password', '--password-stdin', '--days', 'abc'],
     ['dispatch', 'list', '--folder', '--trash'],
     ['mail', 'messages', 'get', 'x', 'y'],
     ['mail', 'messages', 'list', '--mailbox', 'mb', '--dry-run'],
@@ -77,7 +77,7 @@ test('reject mistakes before credentials, network or stdin and suggest only unam
     assert.equal(result.code, EXIT_CODES.invalidInput, args.join(' '))
     assert.equal(result.calls, 0)
     assert.doesNotMatch(result.err, /profile file|profiles.json/)
-    if (args.includes('shrae')) assert.match(result.err, /"share".*dispatch --help/)
+    if (args.includes('spcaes')) assert.match(result.err, /"spaces".*dispatch --help/)
     if (args.includes('--folde')) assert.match(result.err, /"--folder"/)
   }
   assert.equal(suggestion('cat', ['bat', 'cot']), '')
