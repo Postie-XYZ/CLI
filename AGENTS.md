@@ -84,6 +84,10 @@ npm run smoke:pack
 
 Every committed test must catch a concrete behavioural regression (auth/profile boundary, protocol/API contract, parser/validation edge case, or CLI state transition).
 
+## Command Rules
+
+Read [.agents/docs/command-rules.md](.agents/docs/command-rules.md) before adding, moving, or renaming a CLI command.
+
 ## Documentation Rules
 
 Read [.agents/docs/documentation-principles.md](.agents/docs/documentation-principles.md) before writing or editing any documentation.
