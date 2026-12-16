@@ -7,6 +7,8 @@ What changed in each version of `postie`, newest first. The [README](README.md) 
 - Moved Mail commands (`mailboxes`, `messages`, `labels`, `signatures`, `recipients`, `outbox`, `actions`, `snooze`, `unsnooze`, `drafts`, `compose`, `send`, `sends`) under `postie mail` and removed them from the root command list.
 - Moved `mail snooze` and `mail unsnooze` to `mail actions snooze` and `mail actions unsnooze`, next to the other message actions.
 - Removed `mail compose preview`. `mail send --dry-run` runs the same outgoing-rules check.
+- Moved `capabilities` to `mail capabilities`.
+- Removed `health` and `me`. `postie doctor` checks that the server is answering, and `postie auth status` shows who the server sees as the caller.
 
 ## 1.0.0
 

@@ -71,10 +71,11 @@ export function guessMimeType(filePath: string): string {
  * Tested by `tests/cli-contract.test.ts` so the CLI and API contract cannot drift.
  */
 export const OPERATION_COMMANDS: Record<Exclude<ApiOperationId, 'signOut'>, CommandSpec> = {
-  getHealth: define({ command: 'health', operationId: 'getHealth', summary: 'Check that the Postie API is answering.' }),
-  getMe: define({ command: 'me', operationId: 'getMe', summary: 'Show who is calling, with which credential and permissions.' }),
+  // `doctor` checks the server first, and `auth status` shows the caller.
+  getHealth: define({ command: 'doctor', operationId: 'getHealth', summary: 'Check configuration, sign-in, workspace and product access without printing private data.' }),
+  getMe: define({ command: 'auth status', operationId: 'getMe', summary: 'Show the active sign-in and who the server sees as the caller.' }),
   listWorkspaces: define({ command: 'workspaces list', operationId: 'listWorkspaces', summary: 'List workspaces this credential can use.', optional: ['limit', 'cursor'] }),
-  getMailCapabilities: define({ command: 'capabilities', operationId: 'getMailCapabilities', summary: 'Show what this credential can read, write and send.' }),
+  getMailCapabilities: define({ command: 'mail capabilities', operationId: 'getMailCapabilities', summary: 'Show what this credential can read, write and send.' }),
   listMailboxes: define({ command: 'mail mailboxes list', operationId: 'listMailboxes', summary: 'List readable mailboxes in a workspace.' }),
   listMessages: define({ command: 'mail messages list', operationId: 'listMessages', summary: 'List or search messages in a mailbox.', required: ['mailbox'], optional: ['folder', 'label-id', 'label-scope', 'thread-id', 'q', 'limit', 'cursor'] }),
   getMessage: define({ command: 'mail messages get', operationId: 'getMessage', summary: 'Read one message body, recipients and attachments.', args: ['messageId'] }),
@@ -112,7 +113,7 @@ export const LOCAL_COMMANDS: readonly CommandSpec[] = [
   define({ command: 'doctor', summary: 'Check configuration, sign-in, workspace and product access without printing private data.' }),
   define({ command: 'auth login', summary: 'Sign in interactively with WorkOS device login (browser + MFA).', optional: ['client-id', 'no-browser'] }),
   define({ command: 'auth import', summary: 'Save an API key from stdin into a local profile (0600).', required: ['token-stdin', 'profile'] }),
-  define({ command: 'auth status', summary: 'Show active auth source and /v1/me caller details.' }),
+  define({ command: 'auth status', summary: 'Show the active sign-in and who the server sees as the caller.' }),
   define({ command: 'auth list', summary: 'List saved local profiles (never prints tokens); --check tries each one.', optional: ['check'] }),
   define({ command: 'auth use', summary: 'Switch the active local profile (and optionally set its default workspace).', args: ['profile'] }),
   define({ command: 'auth logout', summary: 'Sign out a session profile (/v1/auth/sign-out) and remove the saved profile.' }),
@@ -124,10 +125,9 @@ export const LOCAL_COMMANDS: readonly CommandSpec[] = [
 export const MULTI_OPERATION_COMMANDS: ReadonlySet<string> = new Set(['mail send', ...DISPATCH_MULTI_OPERATION_COMMANDS])
 
 // List each command once, even when it serves several operations.
-export const ALL_COMMANDS: readonly CommandSpec[] = [
-  ...LOCAL_COMMANDS,
-  ...Object.values(OPERATION_COMMANDS).filter((spec, index, all) => all.findIndex((other) => other.command === spec.command) === index),
-]
+export const ALL_COMMANDS: readonly CommandSpec[] = [...LOCAL_COMMANDS, ...Object.values(OPERATION_COMMANDS)].filter(
+  (spec, index, all) => all.findIndex((other) => other.command === spec.command) === index,
+)
 
 interface ParsedArgs {
   positionals: string[]
@@ -937,26 +937,8 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
     }
 
     // --- Discovery ---
-    if (cmd === 'health') {
-      const res = await client.requestJson({ method: 'GET', path: '/v1/health', auth: false })
-      writeSuccess(io, mode, { data: res.data, requestId: res.requestId })
-      return EXIT_CODES.ok
-    }
-
-    if (cmd === 'me') {
-      const res = await client.requestJson({ method: 'GET', path: '/v1/me' })
-      writeSuccess(io, mode, { data: res.data, requestId: res.requestId })
-      return EXIT_CODES.ok
-    }
-
     if (cmd === 'workspaces' && sub === 'list') {
       await list('/v1/workspaces')
-      return EXIT_CODES.ok
-    }
-
-    if (cmd === 'capabilities') {
-      const res = await client.requestJson({ method: 'GET', path: await wsPath('/mail/capabilities') })
-      writeSuccess(io, mode, { data: res.data, requestId: res.requestId })
       return EXIT_CODES.ok
     }
 
@@ -964,6 +946,12 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
     if (cmd === 'mail') {
       const mailArgs = parsed.positionals.slice(1)
       const [mCmd, mSub, mSub2] = mailArgs
+
+      if (mCmd === 'capabilities') {
+        const res = await client.requestJson({ method: 'GET', path: await wsPath('/mail/capabilities') })
+        writeSuccess(io, mode, { data: res.data, requestId: res.requestId })
+        return EXIT_CODES.ok
+      }
 
       // --- Mailboxes & reads ---
       if (mCmd === 'mailboxes' && mSub === 'list') {
