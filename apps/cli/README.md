@@ -1,8 +1,8 @@
 # Postie CLI
 
-Use `postie` in your terminal to find messages, prepare mail and work with Dispatch files. You can preview a send, upload or share link before you commit to it.
+Use `postie` in your terminal to read and send Mail and manage Dispatch files. You can preview a send, upload or share link before committing to it.
 
-[Get started](#get-started) · [Mail](#mail) · [Dispatch](#dispatch-files) · [Troubleshooting](#troubleshooting) · [Profiles](#authentication-and-profiles) · [Scripts and agents](#scripts-and-agents) · [Command reference](#command-reference)
+[Get started](#get-started) · [Mail](#mail) · [Dispatch](#dispatch-files) · [Troubleshooting](#troubleshooting) · [Help](#help) · [Profiles](#authentication-and-profiles) · [Scripts and agents](#scripts-and-agents) · [Command reference](#command-reference)
 
 ## Get started
 
@@ -17,9 +17,9 @@ Use `postie` in your terminal to find messages, prepare mail and work with Dispa
 
 2. **Sign in.** Run `postie auth login` and follow the browser instructions. This connects to production (`https://api.gopostie.xyz`). For a custom or local server, see [Sign in and switch profiles](#sign-in-and-switch-profiles).
 
-3. **Check access.** Run `postie doctor`. Follow the suggested command if a check fails. If you belong to several workspaces, run `postie workspaces list` and add `--workspace WORKSPACE_ID` to select one.
+3. **Check access.** Run `postie doctor`. Follow the suggested command if a check fails. If you belong to several workspaces, run `postie workspaces list` and pass `--workspace WORKSPACE_ID` to select one.
 
-4. **Read a message.** Replace `me@example.com` with an address from the first command. Copy a message ID from the second command in place of `MESSAGE_ID`.
+4. **Read a message.** Replace `me@example.com` with an address from the first command and `MESSAGE_ID` with an ID from the second.
 
    ```bash
    postie mail mailboxes list
@@ -29,34 +29,32 @@ Use `postie` in your terminal to find messages, prepare mail and work with Dispa
 
 5. **Find your files.** Run `postie dispatch spaces list` to see the spaces you can access. Run `postie dispatch list` for your own files or `postie dispatch list --space SPACE_ID` for a shared space.
 
-Replace example addresses, IDs and paths with your own values. Run `postie --help` at any time, even before signing in.
+Run `postie --help` or `postie --help --all` at any time, even before signing in.
 
 ## Mail
 
 ### Find a message
 
-Search for an invoice, narrow the results to the details you need and open a message by ID.
+Search for an invoice, narrow the results to the fields you need and open a message by ID.
 
 ```bash
 postie mail messages list --mailbox me@example.com --q invoice --fields id,subject,from
 postie mail messages get MESSAGE_ID
 ```
 
-Lists in the terminal show copyable IDs and use stacked fields when a table would be too wide. A dash in the unread column means Postie has no read status for you. Where another page exists, the next command includes the cursor and current filters. Review search text before copying that command into shared logs.
-
-To see recent mail, add `--since today`, `--since yesterday` or `--since 2026-12-01`. Dates use your computer's time zone. The CLI follows pages until it reaches older mail, so it cannot be combined with `--cursor` or `--resume`. Add `--max-items` to cap the total.
+To see recent mail, add `--since today`, `--since yesterday` or `--since 2026-12-01` (dates use your local time zone). Because `--since` follows pages until it reaches older mail, it cannot be combined with `--cursor` or `--resume`. Add `--max-items` to cap the total.
 
 ```bash
 postie mail messages list --mailbox me@example.com --since today
 ```
 
-To list one label's mail, add `--label-id LABEL_ID`; `postie mail labels list --mailbox me@example.com` shows the IDs. A label includes its sublabels' mail unless you add `--label-scope direct`.
+To list one label's mail, add `--label-id LABEL_ID` (find IDs with `postie mail labels list --mailbox me@example.com`). A label includes its sublabels unless you add `--label-scope direct`.
 
-`mail messages get` shows the plain text body. `mail messages batch-get` summarises each result without dumping original mail or attachment bytes. Use `--json` for complete records. Schema output stays JSON.
+`mail messages get` prints the plain text body. `mail messages batch-get` summarises each message. Use `--json` for full records.
 
 ### Save a draft
 
-This creates a draft in your mailbox. You can review it in Mail or find it again with the CLI.
+This creates a draft in your mailbox so you can review it in Mail or find it again with the CLI.
 
 ```bash
 postie mail drafts save --mailbox me@example.com --to team@example.com --subject Update --body "The report is ready."
@@ -66,13 +64,13 @@ postie mail drafts get DRAFT_ID
 
 ### Preview and send a message
 
-Use an address you can send from. This example checks the recipients and sender without sending anything.
+Use an address you can send from. `--dry-run` checks the sender and recipients without sending anything.
 
 ```bash
 postie mail send --dry-run --mailbox me@example.com --from me@example.com --to team@example.com --subject Update --body "The report is ready."
 ```
 
-Review any blocked or unknown checks in the [preview](#diagnostics-and-previews). To send this message, replace `--dry-run` with `--yes`. To include a file, add `--attach ./report.pdf` before previewing. Repeat `--attach` for more files. Use `postie mail signatures list --mailbox me@example.com` to find a signature for `--signature ID`.
+Review any blocked or unknown checks in the [preview](#diagnostics-and-previews). To send, replace `--dry-run` with `--yes`. Add `--attach ./report.pdf` (repeatable) to attach files, or `--signature ID` from `postie mail signatures list --mailbox me@example.com`.
 
 ### Format a message
 
@@ -80,8 +78,8 @@ These options work with `mail send` and `mail drafts save`.
 
 | What you want | Option |
 | --- | --- |
-| Plain text and automatically formatted HTML | `--body "Your message"`. Postie escapes HTML and turns paragraph breaks and line breaks into HTML. |
-| A multiline message | `--body-file message.txt` or `--body-file -` for standard input. Files and standard input preserve the text exactly. Inline `--body` converts literal `\n` and `\r\n` to line breaks. |
+| Plain text and automatically formatted HTML | `--body "Your message"`. Escapes HTML and turns line breaks into HTML. |
+| A multiline message | `--body-file message.txt` or `--body-file -` for stdin. Preserves text as-is; inline `--body` converts literal `\n` and `\r\n` to line breaks. |
 | Plain text only | Add `--plain`. |
 | Your own HTML | `--body-html` or `--body-html-file` with a path or `-`. |
 
@@ -105,9 +103,9 @@ postie dispatch upload ./report.pdf --folder /Reports --dry-run
 postie dispatch share-links create /Reports/report.pdf --access email --to team@example.com --days 7 --dry-run
 ```
 
-Remove `--dry-run` only when you're ready to upload or create a link. A same-name upload replaces the file and keeps the previous version. **Save the link when it appears.** Postie shows it once.
+Remove `--dry-run` when you are ready to upload or create the link. Uploading a file with the same name replaces it and keeps the previous version. **Save the share link when it appears** — Postie shows it once.
 
-For password access, preview with `--access password`. To create the link, supply the password through standard input from a secure source. This command creates a real link using the value of `PASSWORD`.
+For password access, preview with `--access password`. To create the link, pass the password on standard input:
 
 ```bash
 printf '%s\n' "$PASSWORD" | postie dispatch share-links create /Reports/report.pdf --access password --days 7 --password-stdin
@@ -117,25 +115,24 @@ printf '%s\n' "$PASSWORD" | postie dispatch share-links create /Reports/report.p
 
 | Permission | Commands under `postie dispatch` |
 | --- | --- |
-| Read files | `spaces`, `list`, `resolve`, `info`, `view`, `download` |
+| Read files | `spaces list`, `list`, `resolve`, `info`, `view`, `download` |
 | Add files | `upload`, `create-folder`, `abort-upload` |
 | Remove files | `trash`, `restore` |
 | Share files | `share-links list`, `share-links create`, `share-links revoke` |
 
-- **Pages** work for folder listings, searches, Trash, and shared items ([Dispatch paging](../../docs/api/README.md#dispatch-endpoints)). Use `--limit 1` through `--limit 100`, then repeat with `--cursor TOKEN` until `page.nextCursor` is `null`. Without paging options, the server returns a capped single response.
-- **Path arguments** work with `dispatch info`, `view`, `download` and `share-links create`. Use `--space ID` with an absolute path for another space. Lookup needs `dispatch:read`. View and download require a file. Share links can target files or folders. Trash and restore require IDs.
-- **Resolve a path** with `postie dispatch resolve /Reports/report.pdf` to get the item ID and kind even beyond the first page. Use an ID if you have access only through a folder grant.
-- **Folders** can be given by ID or as a path from the top of the space: `--folder /Transfer/2026`. Names match ignoring case.
-- **Search results** (`list --q`) show each item's folder path.
-- **`info`** shows one file or folder: where it is, size, type, SHA-256 checksum, earlier versions and dates. Someone who sees a file only through a shared folder sees the path from that folder down.
+- **Path arguments** work with `dispatch info`, `view`, `download` and `share-links create`. Pass `--space ID` with an absolute path for another space. Path lookup requires `dispatch:read`; `trash` and `restore` require item IDs.
+- **Resolve a path** with `postie dispatch resolve /Reports/report.pdf` to get its item ID and kind. Use an item ID if you have access only through a folder grant.
+- **Folders** accept an ID or a path from the top of the space (`--folder /Transfer/2026`, case-insensitive). Search results (`list --q`) include each item's folder path.
+- **`info`** shows a file or folder's location, size, type, SHA-256 checksum, versions and dates.
+- **Paging** works for folder listings, searches, Trash and shared items. See [Paging, fields and streaming](#paging-fields-and-streaming).
 
 ### Transfers and file changes
 
-- **Checksums:** `upload` calculates the file's SHA-256 before sending it and stores it with the file. The upload result, `info`, and `list --json` show it so you can verify downloads with `sha256sum`. Files uploaded from the web app have no checksum.
-- **Uploads and downloads go straight to storage** through short-lived signed links. Those requests never carry your credential and refuse redirects.
-- **Uploads** send four parts at a time, retry a failed part up to three times and fetch fresh links before old ones expire. If an upload fails or you press Ctrl+C, it is cancelled so the space it held is freed.
-- **Downloads** are written beside the target and renamed only when complete, so a failed download never leaves half a file. An existing file is never replaced without `--force`. Without `--out`, the file is saved in the current folder under its own name. `--out -` writes the file to stdout.
-- **Trash and restore** take any number of IDs (sent 200 at a time). They exit `0` and list in `data.failed` any item that could not be changed.
+- **Checksums:** `upload` computes and stores each file's SHA-256 checksum. `upload`, `info` and `list --json` show it so you can verify downloads with `sha256sum`. Files uploaded from the web app have no checksum.
+- **Direct storage transfers:** Uploads and downloads use short-lived signed storage URLs that never carry your Postie credential and refuse redirects.
+- **Uploads** cancel automatically on failure or Ctrl+C so reserved space is freed.
+- **Downloads** never leave partial files on failure and refuse to overwrite an existing file without `--force`. Without `--out`, the file is saved in the current directory under its own name; `--out -` writes to stdout.
+- **Trash and restore** accept multiple item IDs, exit `0`, and report any failed items in `data.failed`.
 - **Share links** follow the workspace's sharing policy.
 
 ## Troubleshooting
@@ -144,30 +141,30 @@ Start with `postie doctor`. It checks your profile, sign-in, server connection a
 
 | Problem | What to do |
 | --- | --- |
-| Your shell cannot find `postie` | Repeat the build and link steps under [Get started](#get-started). Check that the npm global bin directory is on your shell's search path. |
-| You see the wrong account or server | Run `postie auth list`. Try `postie doctor --profile NAME` and check [which credential wins](#credential-precedence). |
-| Sign-in expired or a key is rejected | Run `postie auth list --check`. Sign in again for an expired session or replace the rejected key. |
-| A mailbox address fails | Run `postie mail mailboxes list` in the right workspace. Use the mailbox ID if you lack permission to look up addresses. |
-| A file path fails | Check `postie dispatch spaces list` and specify `--space SPACE_ID`. Use an item ID for a folder shared directly with you. |
-| A list looks incomplete | Follow the next command shown in the terminal or see [continuing a list](#continuing-a-list). |
-| A send has no receipt | Check `postie mail deliveries get OPERATION_ID` with the same profile and workspace before trying again. A missing status does not prove the send failed. |
+| Your shell cannot find `postie` | Reinstall with `npm install -g postie-cli` and check that npm's global bin directory is on your `PATH`. |
+| You see the wrong account or server | Run `postie auth list`. Try `postie doctor --profile NAME` and check [Credential precedence](#credential-precedence). |
+| Sign-in expired or key rejected | Run `postie auth list --check`. Sign in again for an expired session or replace the rejected key. |
+| A mailbox address fails | Run `postie mail mailboxes list` in the right workspace, or pass the mailbox ID directly. |
+| A file path fails | Check `postie dispatch spaces list` and pass `--space SPACE_ID`, or use an item ID for a folder shared directly with you. |
+| A list looks incomplete | Follow the next command shown in the terminal or see [Continuing a list](#continuing-a-list). |
+| A send has no receipt | Check `postie mail deliveries get OPERATION_ID` with the same profile and workspace before retrying. A missing status does not prove the send failed. |
 
 ## Help
 
-Run `postie` to see top-level commands, or `postie --help --all` to see every command as a tree. `--help --all` also works on a group, such as `postie mail --help --all`. Each group lists its immediate choices, even when it has only one. Try `postie dispatch`, then `postie dispatch share-links`, then `postie dispatch share-links create --help` for arguments, options and examples. Use `-h` or `--help` at any level without signing in. Help never runs the operation.
+Run `postie` for top-level commands, or `postie --help --all` for the full command tree. `--help --all` also works on any group, such as `postie mail --help --all`. Add `-h` or `--help` to any command for its arguments, options and examples without signing in.
 
-Run `postie dispatch upload --help --json` to discover arguments, options, choices, aliases, conflicts, examples, permissions and whether the command can change data. A permission describes the API requirement. Use `postie mail capabilities` to check your own Mail access. Local `postie schema` lists API operations and their CLI names without renewing a session. If the saved configuration is unreadable, its server is reported as null.
+Add `--json` to any command's help (for example `postie dispatch upload --help --json`) for machine-readable options, conflicts, permissions and effects. Use `postie mail capabilities` to check your Mail permissions, and `postie schema` to list API operations and their CLI names.
 
-Misspelled commands and flags can suggest a correction. Postie never executes a suggestion. A flag from another operation, conflicting options and duplicate single-value options fail before the operation runs. Use `--subject=--example` for a value starting with two dashes, or `--` before positional filenames starting with a dash.
+Misspelled commands and flags suggest corrections without running them. Unrelated, conflicting or duplicate single-value flags fail before execution. Use `--subject=--example` for values starting with `--`, or `--` before positional filenames starting with `-`.
 
 ### Shell completion
 
-Generate a script for your shell and load it in the current session. Run just the line for your shell.
+Generate and load a completion script for your shell:
 
 ```sh
 # Bash
 source <(postie completion bash)
-# Zsh with compinit loaded
+# Zsh (with compinit loaded)
 source <(postie completion zsh)
 # Fish
 postie completion fish | source
@@ -177,36 +174,34 @@ postie completion fish | source
 postie completion powershell | Out-String | Invoke-Expression
 ```
 
-Try Tab after `postie dispatch sh` or `postie dispatch share-links create item_123 --access `. Completion uses the local command definitions. It never queries your account. Postie leaves startup files alone. The completion command emits raw script text even in a pipe and rejects `--json`.
+Completion uses local command definitions, never queries your account and does not modify your shell startup files.
 
 ## Authentication and profiles
 
-Choose how to sign in based on who runs the command.
-
 | Mode | Best for | Access scope | Setup |
 | --- | --- | --- | --- |
-| **API key** | Scripts, CI, servers, and scoped agents | One workspace, chosen mailboxes, chosen permissions (mail `Read` / `Write` / `Send`; Dispatch `Read` / `Add` / `Remove` / `Share files`) | `POSTIE_API_TOKEN` or `postie auth import --token-stdin` |
-| **Interactive sign-in** | Your own laptop/terminal | Signs in as you across all your workspaces with your usual sign-in method. Appears under **Sign-ins** | `postie auth login` |
+| **API key** | Scripts, CI, servers and scoped agents | One workspace, chosen mailboxes and permissions (Mail `Read` / `Write` / `Send`; Dispatch `Read` / `Add` / `Remove` / `Share files`) | `POSTIE_API_TOKEN` or `postie auth import --token-stdin` |
+| **Interactive sign-in** | Your laptop or terminal | Your account across all workspaces, using your normal sign-in method | `postie auth login` |
 
 ### Credential precedence
 
-Postie uses the first available credential in this order.
+Postie uses the first available credential in this order:
 
-1. Explicit `--profile <name>` flag (uses that saved profile)
-2. `POSTIE_API_TOKEN` (or `POSTIE_TOKEN`) environment variable overrides the active profile
+1. Explicit `--profile <name>` flag
+2. `POSTIE_API_TOKEN` (or `POSTIE_TOKEN`) environment variable
 3. Active profile in `~/.config/postie/profiles.json` (`0600`)
 
 ### Which server
 
-A profile remembers the server it signed in to and always uses it. To use another server, switch profile (`--profile staging` or `postie auth use staging`).
+Each saved profile remembers the server it signed in to. To use another server, switch profile (`--profile work` or `postie auth use work`).
 
-- `--api-url` or `POSTIE_API_URL` sets the server when you run `auth login` or `auth import`. Without either, it's production (`https://api.gopostie.xyz`).
-- With a saved profile, a different `--api-url` or `POSTIE_API_URL` is refused, so the profile's sign-in is never sent to another server.
-- A one-off key in `POSTIE_API_TOKEN` uses `--api-url` or `POSTIE_API_URL`, or production if neither is set.
+- `--api-url` or `POSTIE_API_URL` sets the server for `auth login` or `auth import` (defaults to `https://api.gopostie.xyz`).
+- A saved profile refuses a different `--api-url` or `POSTIE_API_URL` so credentials are never sent to the wrong server.
+- A one-off key in `POSTIE_API_TOKEN` uses `--api-url`, `POSTIE_API_URL`, or production by default.
 
 ### Sign in and switch profiles
 
-Choose the command for your server. For a custom or local server, replace `CLIENT_ID` with your WorkOS client ID.
+For a custom or local server, replace `CLIENT_ID` with your WorkOS client ID.
 
 | Server | Command |
 | --- | --- |
@@ -214,60 +209,56 @@ Choose the command for your server. For a custom or local server, replace `CLIEN
 | Custom server | `postie auth login --api-url https://api.example.com --client-id CLIENT_ID --profile custom` |
 | Local | `postie auth login --api-url http://api.localhost:3000 --client-id CLIENT_ID --profile local` |
 
-Use `postie auth status` to check the active account. Run `postie auth use default --workspace WORKSPACE_ID` to choose a default workspace for the profile named `default`. Run `postie auth logout` to sign out.
+Use `postie auth status` to check the active account, `postie auth use default --workspace WORKSPACE_ID` to set a profile's default workspace, and `postie auth logout` to sign out.
 
-Sign-in prints a link and a code, then opens your browser. Over SSH or on a machine without a screen, open the link on another device and enter the code. `--no-browser` always skips opening it.
+Sign-in prints a link and code, then opens your browser. Over SSH or on a headless machine, open the link on another device and enter the code. Pass `--no-browser` to skip opening a browser.
 
-Session tokens are stored in `~/.config/postie/profiles.json` (`0600`) and automatically refreshed via WorkOS when they expire. Interactive login is disabled when `POSTIE_MODE=agent` is set.
-
-If WorkOS refuses the renewal, the error gives WorkOS's reason and the exact command to sign in again. Commands running at the same time share one renewal, so parallel commands don't sign each other out.
+Session tokens are stored in `~/.config/postie/profiles.json` (`0600`) and refreshed automatically via WorkOS. Parallel commands share one renewal so they do not sign each other out. Interactive login is disabled when `POSTIE_MODE=agent` is set.
 
 ## Diagnostics and previews
 
-Run `postie doctor` to check the selected profile or environment credential. Add `--profile NAME` or `--workspace ID` to choose a context. The command checks the CLI version, local configuration and file permissions, server health, sign-in, workspace selection, Mail capabilities and Dispatch visibility. It requests at most one Dispatch item per listing and never downloads file contents or messages. It checks up to five workspace pages for an explicit selection. Requests default to five seconds each and are capped at ten seconds.
+Run `postie doctor` (with optional `--profile NAME` or `--workspace ID`) to check your CLI version, local config, server health, sign-in, workspace, Mail capabilities and Dispatch access. It never downloads message bodies or file contents.
 
-`postie doctor --json` returns `data.checks` even on diagnostic failure. Each check has a stable name, status, reason and next command. A scoped key can pass with warnings for unavailable products. A failed prerequisite skips dependent checks. The first blocking check determines the nonzero exit status. Output omits private paths, identities and raw server errors.
+`postie doctor --json` returns `data.checks` even on failure, with a stable name, status, reason and next command for each check. Private paths, identities and raw server errors are redacted.
 
 ### Preview before making a change
 
-See the examples for [sending mail](#preview-and-send-a-message) and [uploading or sharing a file](#preview-an-upload-or-share-link).
+`mail send`, `dispatch upload` and `dispatch share-links create` support `--dry-run`. It takes no value, overrides `--yes`, and never creates a draft, sends mail, reserves an upload or publishes a link. Password previews leave stdin untouched.
 
-Only these three commands support `--dry-run`. It takes no value and wins over `--yes`. Sending for real requires removing `--dry-run` and supplying `--yes`. A password preview leaves stdin untouched, even with `--password-stdin`. A real password link requires that option. Normal authentication can renew the selected session.
-
-| Preview | Checked | Still unknown |
+| Preview | Checked | Not checked until execution |
 | --- | --- | --- |
-| Send | Mailbox and sender access, recipient syntax, subject, delivery mode and local attachment sizes. Requires Mail read and send access. With write access, the outgoing-rules preview receives only the mailbox, sender and recipients. | Delivery, body rules, draft contents and final acceptance. An empty banner result cannot confirm rule evaluation. |
-| Upload | Local file size and readability, destination and likely creation or replacement. Requires Dispatch read and add access. | Final quota and availability. An ID-only folder with more results may leave the name conflict unknown. |
-| Share | Item, audience, sharing permission and expiry limit. Paths also require Dispatch read access. | Password, access-specific policy and final publication. |
+| Send | Mailbox and sender access, recipient syntax, subject, delivery mode, local attachment sizes and outgoing-rules preview (when write access is present). | Final delivery, body rules and server acceptance. |
+| Upload | Local file readability and size, destination and likely create vs replace. | Final quota and server availability. |
+| Share | Item, audience, sharing permission and expiry limit. | Password and access-specific policy. |
 
-A preview never creates a draft, sends mail, reserves an upload or publishes a link. Results include intended recipients and subject, so treat them as private. In JSON, inspect `data.checked`, `data.blocked` and `data.unknown`. A blocked preview exits nonzero. Exit zero means the preview completed, including any unknown checks. Execution checks the target again.
+Preview results include intended recipients and subject, so treat them as private. In JSON, inspect `data.checked`, `data.blocked` and `data.unknown`. A blocked preview exits nonzero; exit `0` means the preview completed, even if some checks remain unknown.
 
 ## Scripts and agents
 
 ### Use an API key
 
-For a one-off key, supply the token through your secret manager.
+For a one-off key, pass it through environment variables:
 
 ```bash
 export POSTIE_API_TOKEN="$POSTIE_KEY"              # POSTIE_TOKEN also accepted
-export POSTIE_API_URL="https://api.gopostie.xyz"   # optional; defaults to https://api.gopostie.xyz
+export POSTIE_API_URL="https://api.gopostie.xyz"   # optional; defaults to production
 export POSTIE_MODE="agent"                         # forces JSON envelope output
 ```
 
-Or save an API key into a named local profile (`~/.config/postie/profiles.json`, mode `0600` — tokens are always read from stdin and never printed or logged):
+Or import it into a named profile (`~/.config/postie/profiles.json`, mode `0600` — tokens are read from stdin and never printed):
 
 ```bash
 printf '%s\n' "$POSTIE_KEY" | postie auth import --token-stdin --profile work
 postie auth status --profile work
 ```
 
-`postie auth list --check` tries each saved profile against its own server and shows `ok`, `expired` (sign in again) or `rejected` (the server no longer accepts the API key). Plain `auth list` makes no requests.
+`postie auth list --check` verifies each saved profile against its server (`ok`, `expired` or `rejected`). Plain `auth list` makes no network requests.
 
 ### Read JSON output
 
-Use `--json` for structured results. Postie also selects JSON when you set `POSTIE_MODE=agent` or send normal output to a pipe or file.
+Pass `--json` for structured output. Postie also outputs JSON automatically when `POSTIE_MODE=agent` is set or stdout is piped.
 
-In normal output an error reads `Error: <message>`, followed by what to do next when there is a clear step, and a request reference for support. Scripts read `error.code` from the JSON envelope and the exit code below; people don't need either.
+In interactive mode, errors print `Error: <message>`, a suggested next step when available, and a request ID. Scripts should check `error.code` in the JSON envelope and the exit code below.
 
 - **Success envelope (stdout):**
   ```json
@@ -290,17 +281,17 @@ In normal output an error reads `Error: <message>`, followed by what to do next 
 | `5` | Not found (`404`) |
 | `6` | Conflict (`409`) |
 | `7` | Rate limited (`429`) |
-| `8` | Maintenance, unavailable, timeout, or refused redirect (`503` / network) |
+| `8` | Maintenance, unavailable, timeout or refused redirect (`503` / network) |
 
 ### Retries and send confirmations
 
-- Requests use `redirect: 'error'` so `Authorization: Bearer` headers are never forwarded to another host.
-- Only idempotent `GET` requests are retried (up to 2 times on `429` or `503`). `POST` requests are never auto-retried.
-- `postie mail send` requires `--yes`. For unattended sends, generate and save a unique `--operation-id` before starting the CLI. This lets you check the outcome even if the process dies. Otherwise the CLI generates a UUID.
-- If submission loses its receipt, the error includes `error.operationId`, `error.outcome` set to `unknown`, and `retryable: false`. Check `postie mail deliveries get <operationId>` with the same profile and workspace. A missing status alone does not prove failure. Avoid resending or recreating an attachment draft until the outcome is confirmed.
+- Requests refuse redirects so `Authorization: Bearer` headers are never forwarded to another host.
+- Only idempotent `GET` requests are retried (up to twice on `429` or `503`). `POST` requests are never auto-retried.
+- `postie mail send` requires `--yes`. For unattended sends, pass a unique `--operation-id` so you can check the outcome if the process exits unexpectedly.
+- If a send loses its receipt, the error sets `error.outcome: "unknown"`, `retryable: false`, and returns `error.operationId`. Check `postie mail deliveries get <operationId>` with the same profile and workspace before resending.
 - `postie mail messages delete-forever` requires both `--confirm` and `--yes`.
 
-### Selecting and streaming results
+### Paging, fields and streaming
 
 ```bash
 postie mail messages list --mailbox me@example.com --q invoice --fields id,subject,from --all --max-items 50
@@ -309,43 +300,31 @@ postie workspaces list --fields id,name
 postie mail mailboxes list --fields id,address,addresses --jsonl
 ```
 
-- `--fields` selects top-level fields in the order given. See the command's `--help` or JSON help's `selectableFields`. Selection happens locally after the API responds. Objects such as `from` stay intact, nulls stay null and absent optional fields stay absent. Dispatch keeps the surrounding `data.items` structure in JSON.
-- `--mailbox` accepts an ID, primary address or active alias. Address lookup needs `mail:read` and one exact, case-insensitive match in the selected workspace. Use an ID to skip lookup. Sender selection stays separate.
-- Messages, workspaces and Dispatch items return one page by default. Use `--limit` for page size and `--all` to follow further pages. Mailboxes arrive in one response. A list is live and can change between requests.
-- `--max-items N` caps the total and never enables further pages by itself. For Dispatch, either `--max-items` or `--all` enables paging at 100 items per request unless you specify `--limit`.
-- Collected output stops with an error above 10,000 items or 16 MiB of compact item JSON. The request ID belongs to the last response. For larger exports, use `--jsonl --all` on paged commands.
+- `--fields` selects top-level fields in the order given (see `--help --json` for `selectableFields`).
+- `--mailbox` accepts a mailbox ID, primary address or active alias (address lookup needs `mail:read`).
+- Messages, workspaces and Dispatch lists return one page by default. Use `--limit` for page size, `--all` to follow pages and `--max-items N` to cap the total.
+- Collected output stops above 10,000 items or 16 MiB of JSON. For larger exports, use `--jsonl --all`.
 
 #### Continuing a list
 
-Keep the same account, location, filters and page size. Read the JSON `page` object or copy the next command shown in the terminal.
+Keep the same profile, filters and page size. Copy the next command from terminal output or read the JSON `page` object:
 
 | Result | Next step |
 | --- | --- |
-| `nextCursor` contains a token | Pass it to `--cursor` with the original limit. |
-| `resume` contains a token | The cap fell inside a page. Pass it to `--resume` to refetch that page and continue after the last emitted ID. Restart if the ID moved out of the page. |
-| `nextCursor` is null | The list is complete. |
+| `nextCursor` is set | Pass it to `--cursor` with the same `--limit`. |
+| `resume` is set | The cap fell mid-page. Pass it to `--resume` to continue after the last emitted ID. |
+| `nextCursor` is `null` | The list is complete. |
 
-A CLI resume token is an opaque token tied to that exact query and account—keep it private and pass it only to `--resume` (never as an API cursor). Unpaged Dispatch results omit `page` and may be capped.
+Treat a resume token as private and pass it only to `--resume` (never to `--cursor`).
 
 #### Streaming to a pipe
 
-`--jsonl` writes one compact object per item, with no envelope, cursor or summary. Empty results produce no lines. It conflicts with `--json`. Check the exit status and use `set -o pipefail` in Bash pipelines. If a later request fails, earlier lines remain valid but incomplete. The error goes to stderr and the command exits nonzero. Use ordinary JSON when you need to resume.
+`--jsonl` writes one compact JSON object per item with no envelope or cursor (conflicts with `--json`). Use `set -o pipefail` in Bash pipelines: if a later page fails, the error goes to stderr and the command exits nonzero.
 
 ## Command reference
 
-This index highlights common options. Run `postie --help --all` for the full command tree, and any command with `--help` for all required arguments, options and examples.
+Run `postie --help --all` for the complete command tree with arguments and summaries, or `<group> --help --all` (such as `postie mail --help --all` or `postie dispatch --help --all`) for one group. Add `--help` to any command for full options and examples.
 
-| Group | Commands |
-| --- | --- |
-| Setup | `workspaces list`, `schema [--remote]`, `completion <shell>` |
-| Diagnostics | `doctor [--profile NAME] [--workspace ID]` |
-| Auth | `auth login [--no-browser]`, `auth import --token-stdin`, `auth status`, `auth list [--check]`, `auth use <profile> [--workspace ID]`, `auth logout` |
-| Mailboxes & reads | `mail capabilities`, `mail mailboxes list`, `mail messages list [--since DATE]`, `mail messages get <id>`, `mail messages batch-get <id>...`, `mail messages attachments get <msgId> <attId> --out <path>`, `mail messages reply-context <id>`, `mail labels list`, `mail signatures list`, `mail recipients list`, `mail outbox list`, `mail outbox get <id>` |
-| Actions | `mail actions run`, `mail actions undo <token>`, `mail actions mark-all-read`, `mail actions snooze`, `mail actions unsnooze`, `mail messages delete-forever <id> --confirm --yes` |
-| Drafts | `mail drafts list`, `mail drafts get <id>`, `mail drafts save`, `mail drafts discard <id>`, `mail drafts attachments add\|get\|remove` |
-| Sending | `mail send (--dry-run \| --yes) [--attach PATH]... [--signature ID] [--plain] [--operation-id <id>] [--immediate]`, `mail deliveries get <operationId>`, `mail deliveries cancel <operationId>`, `mail outbox retry <outboxId>` |
-| Dispatch | `dispatch spaces list`, `dispatch list`, `dispatch resolve`, `dispatch info ID_OR_PATH`, `dispatch view ID_OR_PATH`, `dispatch download ID_OR_PATH`, `dispatch upload PATH [--dry-run]`, `dispatch create-folder`, `dispatch abort-upload`, `dispatch trash`, `dispatch restore`, `dispatch share-links list`, `dispatch share-links create ID_OR_PATH --access ACCESS [--dry-run]`, `dispatch share-links revoke` (see [Dispatch files](#dispatch-files)) |
+Global flags: `--json`, `--profile <name>`, `--api-url <url>`, `--workspace <id>`, `--timeout <ms>`, `-V`/`--version`, `-h`/`--help`.
 
-Global flags include `--json`, `--profile <name>`, `--api-url <url>`, `--workspace <id>`, `--timeout <ms>`, `-V`/`--version`, `-h`/`--help`.
-
-See the [changelog](CHANGELOG.md) for version details and the [contributor guide](CONTRIBUTING.md) for checks when changing commands.
+See the [changelog](CHANGELOG.md) for version history and [DEVELOPMENT.md](https://github.com/Postie-XYZ/CLI/blob/main/DEVELOPMENT.md) for local development setup.
