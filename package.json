@@ -16,6 +16,8 @@
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
     "smoke:pack": "node scripts/smoke-pack.mjs",
+    "dev": "node scripts/postie-dev.mjs",
+    "dev:install": "node scripts/install-postie-dev.mjs",
     "check": "npm run contract:check && npm run typecheck && npm run test && npm run build"
   },
   "devDependencies": {

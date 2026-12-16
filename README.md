@@ -47,6 +47,8 @@ npm run smoke:pack
 
 `npm run check` verifies the generated OpenAPI contract metadata (`contracts/openapi.v1.json`), runs TypeScript typechecking, executes all tests, and builds the bundled executable. `npm run smoke:pack` verifies the packed tarball in an isolated directory.
 
+To try a branch next to your installed `postie`, use `postie-dev`; see [Trying your changes locally](./CONTRIBUTING.md#trying-your-changes-locally).
+
 ## License
 
 Licensed under the [Apache License, Version 2.0](./LICENSE).
