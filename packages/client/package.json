@@ -1,0 +1,21 @@
+{
+  "name": "@postie-internal/client",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./contract": "./src/generated/contract.ts",
+    "./http": "./src/http.ts",
+    "./profiles": "./src/profiles.ts",
+    "./workos-auth": "./src/workos-auth.ts",
+    "./validation": "./src/validation.ts"
+  },
+  "dependencies": {
+    "@postie-internal/cli-common": "*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "tsx --test tests/*.test.ts"
+  }
+}

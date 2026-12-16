@@ -1,0 +1,17 @@
+{
+  "name": "@postie-internal/cli-common",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./errors": "./src/errors.ts",
+    "./output": "./src/output.ts",
+    "./browser": "./src/browser.ts",
+    "./terminal": "./src/terminal.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "tsx --test tests/*.test.ts"
+  }
+}
