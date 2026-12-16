@@ -1,0 +1,47 @@
+{
+  "name": "postie-cli",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Command-line interface for Postie Mail and Dispatch.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Postie-XYZ/CLI.git",
+    "directory": "apps/cli"
+  },
+  "homepage": "https://github.com/Postie-XYZ/CLI#readme",
+  "bugs": {
+    "url": "https://github.com/Postie-XYZ/CLI/issues"
+  },
+  "keywords": [
+    "postie",
+    "cli",
+    "mail",
+    "email",
+    "dispatch"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "bin": {
+    "postie": "./dist/cli.js"
+  },
+  "files": [
+    "dist/cli.js",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "tsx --test tests/*.test.ts",
+    "build": "node ../../scripts/build.mjs apps/cli",
+    "prepack": "npm run build && cp ../../LICENSE ../../NOTICE .",
+    "check": "npm run typecheck && npm run test && npm run build"
+  },
+  "devDependencies": {
+    "@postie-internal/cli-common": "*",
+    "@postie-internal/client": "*"
+  }
+}
