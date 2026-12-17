@@ -2,7 +2,7 @@
 
 What changed in each version of `postie`, newest first. The [README](README.md) describes how everything works today.
 
-## Unreleased
+## 1.0.2
 
 Signing in to a second account no longer overwrites the first.
 
