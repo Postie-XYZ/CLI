@@ -24,6 +24,7 @@ const options: Record<string, string> = {
   'no-browser': 'Print the link without opening a browser',
   'token-stdin': 'Read the API key from standard input',
   check: 'Test each profile against its own server',
+  replace: 'Overwrite a saved profile that holds a different account',
   remote: 'Fetch the schema from the server',
   limit: 'Maximum number of results',
   cursor: 'Continue from the previous page',
@@ -89,6 +90,7 @@ const options: Record<string, string> = {
 const argumentsByName: Record<string, [string, string]> = {
   shell: ['bash, zsh, fish or powershell', 'bash'],
   profile: ['Saved profile name', 'work'],
+  newProfile: ['New name for the profile', 'personal'],
   remotePath: ['Absolute Dispatch path', '/Reports/report.pdf'],
   path: ['Local file to upload', 'report.pdf'],
   name: ['New folder name', 'Reports'],
@@ -227,6 +229,7 @@ const localWrites = [
   'auth import',
   'auth logout',
   'auth use',
+  'auth rename',
   'dispatch download',
   'mail messages attachments get',
   'mail drafts attachments get',

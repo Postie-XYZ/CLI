@@ -10,7 +10,7 @@ import { tryOpenBrowser } from '@postie-internal/cli-common/browser'
 import { CliError, EXIT_CODES, invalidInput } from '@postie-internal/cli-common/errors'
 import { DISPATCH_COMMANDS, DISPATCH_MULTI_OPERATION_COMMANDS, runDispatchCommand } from './dispatch.ts'
 import { MAIL_COMMANDS, MAIL_MULTI_OPERATION_COMMANDS, runMailCommand } from './mail.ts'
-import { flagAll, flagInt, flagOne, requireFlag, requirePositional, type ParsedArgs } from './args.ts'
+import { flagAll, flagInt, flagOne, requireFlag, type ParsedArgs } from './args.ts'
 import { PostieHttpClient } from '@postie-internal/client/http'
 import { defaultIo, isAgentMode, resolveOutputMode, writeError, writeSuccess, type CliIo } from '@postie-internal/cli-common/output'
 import {
@@ -21,6 +21,8 @@ import {
   resolveAuth,
   saveProfiles,
   validateProfileName,
+  type ProfileStore,
+  type StoredProfile,
 } from '@postie-internal/client/profiles'
 import {
   defaultClientIdForApiUrl,
@@ -51,11 +53,12 @@ export const OPERATION_COMMANDS: Record<Exclude<ApiOperationId, 'signOut'>, Comm
 
 export const LOCAL_COMMANDS: readonly CommandSpec[] = [
   define({ command: 'doctor', summary: 'Check configuration, sign-in, workspace and product access without printing private data.' }),
-  define({ command: 'auth login', summary: 'Sign in interactively with WorkOS device login (browser + MFA).', optional: ['client-id', 'no-browser'] }),
-  define({ command: 'auth import', summary: 'Save an API key from stdin into a local profile (0600).', required: ['token-stdin', 'profile'] }),
+  define({ command: 'auth login', summary: 'Sign in interactively with WorkOS device login (browser + MFA). Never replaces another account without asking.', optional: ['client-id', 'no-browser', 'replace'] }),
+  define({ command: 'auth import', summary: 'Save an API key from stdin into a local profile (0600).', required: ['token-stdin', 'profile'], optional: ['replace'] }),
   define({ command: 'auth status', summary: 'Show the active sign-in and who the server sees as the caller.' }),
   define({ command: 'auth list', summary: 'List saved local profiles (never prints tokens); --check tries each one.', optional: ['check'] }),
   define({ command: 'auth use', summary: 'Switch the active local profile (and optionally set its default workspace).', args: ['profile'] }),
+  define({ command: 'auth rename', summary: 'Rename a saved profile. The active profile stays active.', args: ['profile', 'newProfile'] }),
   define({ command: 'auth logout', summary: 'Sign out a session profile (/v1/auth/sign-out) and remove the saved profile.' }),
   define({ command: 'completion', summary: 'Generate a shell completion script.', args: ['shell'] }),
   define({ command: 'schema', summary: 'Show machine-readable /v1 operations and CLI command map.', optional: ['remote'] }),
@@ -153,6 +156,101 @@ export function parseArgv(argv: readonly string[]): ParsedArgs {
   return { positionals, flags, booleans }
 }
 
+type ProfileRow = ReturnType<typeof profileRows>[number]
+
+function profileRows(store: ProfileStore) {
+  return Object.entries(store.profiles).map(([name, item]) => ({
+    name,
+    kind: item.kind ?? 'api_key',
+    apiUrl: item.apiUrl,
+    workspaceId: item.workspaceId ?? null,
+    user: item.user?.email ?? null,
+    active: store.activeProfile === name,
+    updatedAt: item.updatedAt,
+  }))
+}
+
+function profileLine(p: ProfileRow): string {
+  return `${p.active ? '*' : ' '} ${p.name}  [${p.kind}]  ${p.apiUrl}${p.user ? `  ${p.user}` : ''}${p.workspaceId ? `  workspace=${p.workspaceId}` : ''}`
+}
+
+/** "conor@example.com on https://…", for messages about a saved profile. Never includes a token. */
+function describeProfile(profile: StoredProfile): string {
+  const who = profile.user?.email ?? (profile.kind === 'session' ? 'a sign-in' : 'an API key')
+  return `${who} on ${profile.apiUrl}`
+}
+
+/** Same person on the same server, so signing in again should refresh this profile rather than add one. */
+function sameAccount(saved: StoredProfile, apiUrl: string, user: { id: string } | undefined): boolean {
+  return saved.kind === 'session' && saved.apiUrl === apiUrl && Boolean(user && saved.user && saved.user.id === user.id)
+}
+
+/** A name from the email domain: conor@gopostie.xyz → "gopostie", made unique. */
+function suggestProfileName(email: string | undefined, store: ProfileStore): string {
+  const label = (email?.split('@')[1]?.split('.')[0] ?? '').toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 60) || 'profile'
+  let name = label
+  for (let n = 2; store.profiles[name]; n++) name = `${label}-${n}`
+  return name
+}
+
+async function askProfileName(input: {
+  ask: (question: string) => Promise<string | null>
+  io: CliIo
+  store: ProfileStore
+  who: string
+  suggestion: string
+}): Promise<string | null> {
+  const { ask, io, store, who, suggestion } = input
+  io.stderr(`You already have another profile on this machine, so choose a name for ${who}.\n`)
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const answer = await ask(`Name for this profile [${suggestion}]: `)
+    if (answer === null) return null
+    let name: string
+    try {
+      name = validateProfileName(answer.trim() || suggestion)
+    } catch (error) {
+      io.stderr(`${(error as Error).message}\n`)
+      continue
+    }
+    if (store.profiles[name]) {
+      io.stderr(`"${name}" already holds ${describeProfile(store.profiles[name])}. Choose another name.\n`)
+      continue
+    }
+    return name
+  }
+  return null
+}
+
+function activeNote(profileName: string, active: boolean, previousActive: string | null): string {
+  if (!active) {
+    return `Active profile is still "${previousActive}". Add --profile ${profileName} to a command to use it once, or run "postie auth use ${profileName}" to switch.`
+  }
+  return previousActive && previousActive !== profileName ? `"${profileName}" is now the active profile (was "${previousActive}").` : ''
+}
+
+/** Best-effort server sign-out for a session token. Returns whether the server confirmed it. */
+async function signOutSession(
+  profile: { apiUrl: string; token: string },
+  timeoutMs: number | undefined,
+  options: RunCliOptions,
+): Promise<boolean> {
+  try {
+    const client = new PostieHttpClient({
+      apiUrl: profile.apiUrl,
+      token: profile.token,
+      timeoutMs,
+      fetchImpl: options.fetchImpl,
+      sleep: options.sleep,
+      userAgent: `postie-cli/${cliVersion()}`,
+    })
+    await client.requestJson({ method: 'POST', path: '/v1/auth/sign-out' })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Tries one saved profile against its own server. Never prints the token. */
 async function checkProfile(input: {
   name: string
   item: { kind?: 'api_key' | 'session'; token: string; refreshToken?: string; clientId?: string; apiUrl: string }
@@ -345,6 +443,15 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
     }
 
     if (!operation) throw unknownCommand(parsed.positionals)
+    if (operation.command === 'auth use' && parsed.positionals.length === 2) {
+      // Name the saved profiles so the next try works; "auth list" shows the details.
+      const names = Object.keys(loadProfiles(configPath).profiles)
+      throw invalidInput(
+        names.length
+          ? `Missing required argument <profile>. Saved profiles: ${names.join(', ')}. Run "postie auth use <profile>".`
+          : 'Missing required argument <profile>. No profiles are saved yet. Run "postie auth login" first.',
+      )
+    }
     validate(operation, parsed)
     const resumePage = prepareList(operation, parsed.flags, parsed.booleans.has('all'))
     io.command = operation.command
@@ -389,7 +496,8 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
         if (!clientId) {
           throw invalidInput(`No default WorkOS client ID is known for ${apiUrl}. Pass --client-id <id> or set POSTIE_CLIENT_ID.`)
         }
-        const profileName = validateProfileName(flagOne(parsed, 'profile') ?? 'default')
+        const explicitProfile = flagOne(parsed, 'profile')
+        if (explicitProfile !== undefined) validateProfileName(explicitProfile)
         const workspaceId = flagOne(parsed, 'workspace') ?? env.POSTIE_WORKSPACE_ID
 
         const device = await requestDeviceAuthorization({
@@ -418,7 +526,54 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
         })
 
         const displayName = [tokens.user?.firstName, tokens.user?.lastName].filter(Boolean).join(' ').trim() || undefined
+        const user = tokens.user ? { id: tokens.user.id, email: tokens.user.email, ...(displayName ? { displayName } : {}) } : undefined
+        const who = user?.email ?? 'this account'
+        // A prompt needs a person at the terminal; JSON output means a script is reading.
+        const ask = mode === 'human' ? io.prompt : undefined
+        const discardNewSession = () => signOutSession({ apiUrl, token: tokens.accessToken }, timeoutMs, options)
         const store = loadProfiles(configPath)
+
+        let profileName: string
+        let replaced: StoredProfile | undefined
+        if (explicitProfile !== undefined) {
+          profileName = validateProfileName(explicitProfile)
+          const existing = store.profiles[profileName]
+          if (existing && !sameAccount(existing, apiUrl, user)) {
+            const confirmed =
+              parsed.booleans.has('replace') ||
+              (ask && /^y(es)?$/i.test(((await ask(`Profile "${profileName}" holds ${describeProfile(existing)}. Replace it with ${who}? [y/N] `)) ?? '').trim()))
+            if (!confirmed) {
+              await discardNewSession()
+              throw invalidInput(
+                `Profile "${profileName}" already holds ${describeProfile(existing)}. Nothing was saved. ` +
+                  `Sign in again with another --profile name, or add --replace to overwrite it.`,
+              )
+            }
+            replaced = existing
+          }
+        } else {
+          const match = Object.entries(store.profiles).find(([, saved]) => sameAccount(saved, apiUrl, user))
+          if (match) {
+            profileName = match[0]
+          } else if (Object.keys(store.profiles).length === 0) {
+            profileName = 'default'
+          } else {
+            const chosen = ask ? await askProfileName({ ask, io, store, who, suggestion: suggestProfileName(user?.email, store) }) : null
+            if (!chosen) {
+              await discardNewSession()
+              throw invalidInput(
+                `${who} is not saved in any profile yet. Nothing was saved. ` +
+                  `Sign in again with --profile <name> to keep it alongside your other profiles.`,
+              )
+            }
+            profileName = chosen
+          }
+        }
+
+        if (replaced?.kind === 'session' && replaced.token) {
+          await signOutSession(replaced, timeoutMs, options)
+        }
+        const previousActive = store.activeProfile && store.profiles[store.activeProfile] ? store.activeProfile : null
         store.profiles[profileName] = {
           kind: 'session',
           token: tokens.accessToken,
@@ -426,10 +581,12 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
           clientId,
           apiUrl,
           ...(workspaceId ? { workspaceId } : {}),
-          ...(tokens.user ? { user: { id: tokens.user.id, email: tokens.user.email, ...(displayName ? { displayName } : {}) } } : {}),
+          ...(user ? { user } : {}),
           updatedAt: new Date().toISOString(),
         }
-        store.activeProfile = profileName
+        // --profile only picks where to save; it never changes the active profile, unless none is active yet.
+        const active = explicitProfile === undefined || !previousActive || previousActive === profileName
+        if (active) store.activeProfile = profileName
         saveProfiles(store, configPath)
 
         writeSuccess(io, mode, {
@@ -438,11 +595,18 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
             profile: profileName,
             apiUrl,
             workspaceId: workspaceId ?? null,
-            user: store.profiles[profileName].user ?? null,
-            active: true,
+            user: user ?? null,
+            active,
+            activeProfile: store.activeProfile,
+            replaced: replaced ? { kind: replaced.kind ?? 'api_key', apiUrl: replaced.apiUrl, user: replaced.user?.email ?? null } : null,
             configPath,
           },
-          human: () => `Signed in${tokens.user?.email ? ` as ${tokens.user.email}` : ''} and saved profile "${profileName}" (${apiUrl}).`,
+          human: () =>
+            [
+              ...(replaced ? [`Replaced ${describeProfile(replaced)} in profile "${profileName}".`] : []),
+              `Signed in${user ? ` as ${user.email}` : ''} and saved profile "${profileName}" (${apiUrl}).`,
+              activeNote(profileName, active, previousActive),
+            ].filter(Boolean).join('\n'),
         })
         return EXIT_CODES.ok
       }
@@ -452,11 +616,23 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
           throw invalidInput('Pass --token-stdin and pipe the API key on stdin so tokens never appear in shell history.')
         }
         const profileName = validateProfileName(requireFlag(parsed, 'profile'))
+        const existingProfile = loadProfiles(configPath).profiles[profileName]
+        if (existingProfile && !parsed.booleans.has('replace')) {
+          throw invalidInput(
+            `Profile "${profileName}" already holds ${describeProfile(existingProfile)}. Nothing was saved. ` +
+              `Choose another --profile name, or add --replace to overwrite it.`,
+          )
+        }
         const rawToken = io.readStdin ? (await io.readStdin()).trim() : ''
         if (!rawToken) throw invalidInput('No token received on stdin.')
         const apiUrl = normalizeApiUrl(explicitApiUrl ?? env.POSTIE_API_URL ?? DEFAULT_API_URL)
         const workspaceId = flagOne(parsed, 'workspace') ?? env.POSTIE_WORKSPACE_ID
         const store = loadProfiles(configPath)
+        const replaced = store.profiles[profileName]
+        if (replaced?.kind === 'session' && replaced.token) {
+          await signOutSession(replaced, timeoutMs, options)
+        }
+        const previousActive = store.activeProfile && store.profiles[store.activeProfile] ? store.activeProfile : null
         store.profiles[profileName] = {
           kind: 'api_key',
           token: rawToken,
@@ -464,26 +640,19 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
           ...(workspaceId ? { workspaceId } : {}),
           updatedAt: new Date().toISOString(),
         }
-        store.activeProfile = profileName
+        const active = !previousActive || previousActive === profileName
+        if (active) store.activeProfile = profileName
         saveProfiles(store, configPath)
         writeSuccess(io, mode, {
-          data: { kind: 'api_key', profile: profileName, apiUrl, workspaceId: workspaceId ?? null, active: true, configPath },
-          human: () => `Saved API key profile "${profileName}" (${apiUrl}) and set it active.`,
+          data: { kind: 'api_key', profile: profileName, apiUrl, workspaceId: workspaceId ?? null, active, activeProfile: store.activeProfile, configPath },
+          human: () => [`Saved API key profile "${profileName}" (${apiUrl}).`, activeNote(profileName, active, previousActive)].filter(Boolean).join('\n'),
         })
         return EXIT_CODES.ok
       }
 
       if (sub === 'list') {
         const store = loadProfiles(configPath)
-        const profiles = Object.entries(store.profiles).map(([name, item]) => ({
-          name,
-          kind: item.kind ?? 'api_key',
-          apiUrl: item.apiUrl,
-          workspaceId: item.workspaceId ?? null,
-          user: item.user?.email ?? null,
-          active: store.activeProfile === name,
-          updatedAt: item.updatedAt,
-        }))
+        const profiles = profileRows(store)
         // --check (#508): try each profile against its own server, one at a time.
         const checks = new Map<string, { status: 'ok' | 'expired' | 'rejected' | 'unreachable'; message: string | null }>()
         if (parsed.booleans.has('check')) {
@@ -500,17 +669,15 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
         writeSuccess(io, mode, {
           data: { activeProfile: store.activeProfile, profiles: rows },
           human: () =>
-            profiles.length
-              ? profiles.map((p) => `${p.active ? '*' : ' '} ${p.name}  [${p.kind}]  ${p.apiUrl}${p.user ? `  ${p.user}` : ''}${p.workspaceId ? `  workspace=${p.workspaceId}` : ''}${checkText(p.name)}`).join('\n')
-              : 'No saved profiles.',
+            profiles.length ? profiles.map((p) => profileLine(p) + checkText(p.name)).join('\n') : 'No saved profiles.',
         })
         return EXIT_CODES.ok
       }
 
       if (sub === 'use') {
-        const name = validateProfileName(requirePositional([sub2, ...rest].filter(Boolean) as string[], 0, 'profile'))
+        const name = validateProfileName(sub2!)
         const store = loadProfiles(configPath)
-        if (!store.profiles[name]) throw invalidInput(`Profile "${name}" does not exist.`)
+        if (!store.profiles[name]) throw invalidInput(`Profile "${name}" does not exist. Run "postie auth list" to see saved profiles.`)
         store.activeProfile = name
         const workspaceOverride = flagOne(parsed, 'workspace')
         if (workspaceOverride) {
@@ -525,6 +692,23 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
         return EXIT_CODES.ok
       }
 
+      if (sub === 'rename') {
+        const from = validateProfileName(sub2!)
+        const to = validateProfileName(rest[0]!)
+        const store = loadProfiles(configPath)
+        if (!store.profiles[from]) throw invalidInput(`Profile "${from}" does not exist. Run "postie auth list" to see saved profiles.`)
+        if (store.profiles[to]) throw invalidInput(`Profile "${to}" already exists. Choose another name.`)
+        // Keep the saved order so "auth list" does not shuffle.
+        store.profiles = Object.fromEntries(Object.entries(store.profiles).map(([key, value]) => [key === from ? to : key, value]))
+        if (store.activeProfile === from) store.activeProfile = to
+        saveProfiles(store, configPath)
+        writeSuccess(io, mode, {
+          data: { renamed: from, profile: to, activeProfile: store.activeProfile },
+          human: () => `Renamed profile "${from}" to "${to}".`,
+        })
+        return EXIT_CODES.ok
+      }
+
       if (sub === 'logout') {
         const store = loadProfiles(configPath)
         const target = flagOne(parsed, 'profile') ?? store.activeProfile
@@ -532,39 +716,28 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
         const name = validateProfileName(target)
         const existing = store.profiles[name]
         if (!existing) throw invalidInput(`Profile "${name}" does not exist.`)
-        let sessionSignedOut = false
-        if (existing.kind === 'session' && existing.token) {
-          try {
-            const logoutClient = new PostieHttpClient({
-              apiUrl: existing.apiUrl,
-              token: existing.token,
-              timeoutMs,
-              fetchImpl: options.fetchImpl,
-              sleep: options.sleep,
-              userAgent: `postie-cli/${cliVersion()}`,
-            })
-            await logoutClient.requestJson({ method: 'POST', path: '/v1/auth/sign-out' })
-            sessionSignedOut = true
-          } catch {
-            // Best-effort remote sign-out; always remove local credentials.
-          }
-        }
+        // Best-effort remote sign-out; local credentials are always removed.
+        const sessionSignedOut = existing.kind === 'session' && Boolean(existing.token) && (await signOutSession(existing, timeoutMs, options))
         delete store.profiles[name]
-        if (store.activeProfile === name) {
+        const wasActive = store.activeProfile === name
+        if (wasActive) {
           store.activeProfile = Object.keys(store.profiles)[0] ?? null
         }
         saveProfiles(store, configPath)
         writeSuccess(io, mode, {
           data: { removed: name, kind: existing.kind ?? 'api_key', sessionSignedOut, activeProfile: store.activeProfile },
           human: () =>
-            existing.kind === 'session'
-              ? `Signed out and removed session profile "${name}".`
-              : `Removed API key profile "${name}". (Revoke the key in Postie ID or Admin to invalidate it.)`,
+            [
+              existing.kind === 'session'
+                ? `Signed out and removed session profile "${name}".`
+                : `Removed API key profile "${name}". (Revoke the key in Postie ID or Admin to invalidate it.)`,
+              wasActive && store.activeProfile ? `Active profile is now "${store.activeProfile}".` : '',
+            ].filter(Boolean).join('\n'),
         })
         return EXIT_CODES.ok
       }
 
-      throw invalidInput(`Unknown auth subcommand: ${sub ?? '(none)'}. Use login, import, status, list, use, or logout.`)
+      throw invalidInput(`Unknown auth subcommand: ${sub ?? '(none)'}. Use login, import, status, list, use, rename, or logout.`)
     }
 
     if (cmd === 'schema' && !parsed.booleans.has('remote')) {
