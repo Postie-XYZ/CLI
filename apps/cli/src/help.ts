@@ -1,4 +1,4 @@
-import { type CommandSpec, globals, globalValues, shortUsage } from './definition.ts'
+import { argumentLabel, type CommandSpec, globals, globalValues, shortUsage } from './definition.ts'
 
 const groups: Record<string, string> = {
   auth: 'Manage sign-in and saved profiles.',
@@ -39,7 +39,7 @@ function globalHelp(local: Set<string>, spec?: CommandSpec): string[] {
 }
 
 function operationHelp(spec: CommandSpec): string {
-  const args: Row[] = spec.arguments.map((a) => [`<${a.name}>${a.repeatable ? '...' : ''}`, a.description])
+  const args: Row[] = spec.arguments.map((a) => [argumentLabel(a), a.description])
   const rows: Row[] = spec.options
     .filter((o) => !o.global)
     .map((o) => ['--' + o.name + (o.value ? ' ' + o.value : ''), o.description])
@@ -105,7 +105,7 @@ export function formatTree(topic: string, commands: readonly CommandSpec[]): str
     entries.forEach(([word, child], index) => {
       const last = index === entries.length - 1
       const path = [...words, word]
-      const args = child.spec?.arguments.map((a) => `<${a.name}${a.repeatable ? '...' : ''}>`).join(' ') ?? ''
+      const args = child.spec?.arguments.map(argumentLabel).join(' ') ?? ''
       const summary = child.spec ? child.spec.summary.split('. ')[0] : (groups[prefix + path.join(' ')] ?? '')
       rows.push([indent + (last ? '└── ' : '├── ') + [word, args].filter(Boolean).join(' '), summary.replace(/\.$/, '')])
       walk(child, indent + (last ? '    ' : '│   '), path)

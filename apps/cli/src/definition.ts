@@ -24,6 +24,7 @@ const options: Record<string, string> = {
   'no-browser': 'Print the link without opening a browser',
   'token-stdin': 'Read the API key from standard input',
   check: 'Test each profile against its own server',
+  replace: 'Overwrite a saved profile that holds a different account',
   remote: 'Fetch the schema from the server',
   limit: 'Maximum number of results',
   cursor: 'Continue from the previous page',
@@ -89,6 +90,7 @@ const options: Record<string, string> = {
 const argumentsByName: Record<string, [string, string]> = {
   shell: ['bash, zsh, fish or powershell', 'bash'],
   profile: ['Saved profile name', 'work'],
+  newProfile: ['New name for the profile', 'personal'],
   remotePath: ['Absolute Dispatch path', '/Reports/report.pdf'],
   path: ['Local file to upload', 'report.pdf'],
   name: ['New folder name', 'Reports'],
@@ -227,6 +229,7 @@ const localWrites = [
   'auth import',
   'auth logout',
   'auth use',
+  'auth rename',
   'dispatch download',
   'mail messages attachments get',
   'mail drafts attachments get',
@@ -243,13 +246,18 @@ interface Definition {
 
 export type CommandSpec = ReturnType<typeof define>
 
+/** `<name>` for a required argument, `[name]` for an optional one. */
+export function argumentLabel(arg: { name: string; required: boolean; repeatable: boolean }): string {
+  return (arg.required ? `<${arg.name}>` : `[${arg.name}]`) + (arg.repeatable ? '...' : '')
+}
+
 export function define({ command, operationId, summary, args = [], required = [], optional = [] }: Definition) {
   const operation = API_OPERATIONS.find((op) => op.operationId === operationId)
   const positional = args.map((token) => {
-    const name = token.replace(/\.\.\.$/, '')
+    const name = token.replace(/\.\.\.$|\?$/, '')
     return {
       name,
-      required: true,
+      required: !token.endsWith('?'),
       repeatable: token.endsWith('...'),
       description: name === 'itemId' && optional.includes('space') ? 'Dispatch item ID or absolute path' : argumentsByName[name][0],
       type: name === 'path' ? 'file' : 'string',
@@ -316,7 +324,7 @@ export function define({ command, operationId, summary, args = [], required = []
   const usage = [
     'postie',
     command,
-    ...positional.map((a) => `<${a.name}>${a.repeatable ? '...' : ''}`),
+    ...positional.map(argumentLabel),
     ...flags
       .filter((o) => !o.global)
       .map((o) => {
@@ -399,7 +407,7 @@ export function validate(
 ) {
   const args = parsed.positionals.slice(spec.command.split(' ').length)
   const missing = spec.arguments[args.length]
-  if (missing) throw invalidInput(`Missing required argument <${missing.name}>.`)
+  if (missing?.required) throw invalidInput(`Missing required argument <${missing.name}>.`)
   if (args.length > spec.arguments.length && !spec.arguments.at(-1)?.repeatable)
     throw invalidInput('Too many arguments.')
   for (const [index, arg] of spec.arguments.entries()) {

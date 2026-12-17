@@ -2,6 +2,16 @@
 
 What changed in each version of `postie`, newest first. The [README](README.md) describes how everything works today.
 
+## Unreleased
+
+Signing in to a second account no longer overwrites the first.
+
+- `postie auth login` keeps each account in its own profile. A new account without `--profile` is asked for a name, or refused from a script. An existing profile holding another account is replaced only after confirmation or with `--replace`, and the replaced session is signed out on the server.
+- `postie auth login --profile NAME` and `postie auth import --profile NAME` no longer change the active profile unless none is active yet. Use `postie auth use NAME` to switch.
+- `postie auth import` refuses to overwrite a saved profile without `--replace`.
+- New `postie auth rename OLD NEW`.
+- `postie auth use` with no name lists saved profiles.
+
 ## 1.0.1
 
 Commands are reorganised so each one has a single, predictable place. Scripts that use the old names need updating. The old names are refused as unknown commands.

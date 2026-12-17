@@ -1,3 +1,4 @@
+import { createInterface } from 'node:readline'
 import { clean, terminalResult } from './terminal.ts'
 import type { CliError } from './errors.ts'
 
@@ -13,6 +14,30 @@ export interface CliIo {
   readStdin?: () => Promise<string>
   /** Raw bytes to stdout, for `--out -` downloads. */
   writeBytes?: (bytes: Uint8Array) => Promise<void>
+  /**
+   * Ask a question and read one line. Present only when a person can answer
+   * (stdin and stderr are terminals). Resolves null on Ctrl+C or Ctrl+D.
+   */
+  prompt?: (question: string) => Promise<string | null>
+}
+
+function terminalPrompt(question: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    const rl = createInterface({ input: process.stdin, output: process.stderr })
+    let answered = false
+    rl.on('SIGINT', () => rl.close())
+    rl.on('close', () => {
+      if (!answered) {
+        process.stderr.write('\n')
+        resolve(null)
+      }
+    })
+    rl.question(question, (answer) => {
+      answered = true
+      rl.close()
+      resolve(answer)
+    })
+  })
 }
 
 export function defaultIo(): CliIo {
@@ -31,6 +56,7 @@ export function defaultIo(): CliIo {
     writeBytes: (bytes) => new Promise<void>((resolve, reject) => {
       process.stdout.write(bytes, (error) => (error ? reject(error) : resolve()))
     }),
+    ...(process.stdin.isTTY && process.stderr.isTTY ? { prompt: terminalPrompt } : {}),
   }
 }
 

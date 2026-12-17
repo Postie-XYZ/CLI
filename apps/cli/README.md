@@ -211,6 +211,21 @@ For a custom or local server, replace `CLIENT_ID` with your WorkOS client ID.
 
 Use `postie auth status` to check the active account, `postie auth use default --workspace WORKSPACE_ID` to set a profile's default workspace, and `postie auth logout` to sign out.
 
+#### Several accounts
+
+Each account lives in its own named profile. The first sign-in is saved as `default`.
+
+| Situation | What happens |
+| --- | --- |
+| You sign in again as an account that is already saved | Its profile is refreshed in place and becomes active. |
+| You sign in as a new account without `--profile` | Postie asks for a name, suggesting one from the email domain (`conor@gopostie.xyz` → `gopostie`). The new profile becomes active. From a script, Postie refuses and asks for `--profile`. |
+| You sign in with `--profile NAME` | The sign-in is saved as `NAME`. The active profile stays the same unless none is active yet. |
+| `--profile NAME` already holds a different account | Postie asks before replacing it. From a script, add `--replace`. The replaced session is signed out on the server. |
+
+`--profile NAME` on any other command uses that profile for that one command only. To change the active profile, run `postie auth use NAME`. Run `postie auth use` with no name to list your profiles, and `postie auth rename OLD NEW` to rename one.
+
+`postie auth import` follows the same rules: it never overwrites a saved profile without `--replace`, and it does not change the active profile unless none is active yet.
+
 Sign-in prints a link and code, then opens your browser. Over SSH or on a headless machine, open the link on another device and enter the code. Pass `--no-browser` to skip opening a browser.
 
 Session tokens are stored in `~/.config/postie/profiles.json` (`0600`) and refreshed automatically via WorkOS. Parallel commands share one renewal so they do not sign each other out. Interactive login is disabled when `POSTIE_MODE=agent` is set.
