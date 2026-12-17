@@ -100,6 +100,7 @@ test('login as a second account never overwrites the first: a script is refused,
   const person = captureIo({ tty: true, answers: ['bad name!', 'default', ''] })
   assert.equal(await run(LOGIN, person), EXIT_CODES.ok)
   assert.equal(person.questions[0], 'Name for this profile [gopostie]: ')
+  assert.match(person.err(), /You already have another profile on this machine, so choose a name for conor@gopostie\.xyz\./)
   assert.match(person.err(), /Profile name must be/)
   assert.match(person.err(), /"default" already holds conor@cjwr\.dev/)
   const store = read(configPath)

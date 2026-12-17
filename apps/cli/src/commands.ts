@@ -201,7 +201,7 @@ async function askProfileName(input: {
   suggestion: string
 }): Promise<string | null> {
   const { ask, io, store, who, suggestion } = input
-  io.stderr(`Your saved profiles belong to other accounts, so ${who} needs its own name.\n`)
+  io.stderr(`You already have another profile on this machine, so choose a name for ${who}.\n`)
   for (let attempt = 0; attempt < 5; attempt++) {
     const answer = await ask(`Name for this profile [${suggestion}]: `)
     if (answer === null) return null
