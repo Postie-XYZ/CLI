@@ -57,7 +57,7 @@ export const LOCAL_COMMANDS: readonly CommandSpec[] = [
   define({ command: 'auth import', summary: 'Save an API key from stdin into a local profile (0600).', required: ['token-stdin', 'profile'], optional: ['replace'] }),
   define({ command: 'auth status', summary: 'Show the active sign-in and who the server sees as the caller.' }),
   define({ command: 'auth list', summary: 'List saved local profiles (never prints tokens); --check tries each one.', optional: ['check'] }),
-  define({ command: 'auth use', summary: 'Switch the active local profile (and optionally set its default workspace). With no name, lists profiles.', args: ['profile?'] }),
+  define({ command: 'auth use', summary: 'Switch the active local profile (and optionally set its default workspace).', args: ['profile'] }),
   define({ command: 'auth rename', summary: 'Rename a saved profile. The active profile stays active.', args: ['profile', 'newProfile'] }),
   define({ command: 'auth logout', summary: 'Sign out a session profile (/v1/auth/sign-out) and remove the saved profile.' }),
   define({ command: 'completion', summary: 'Generate a shell completion script.', args: ['shell'] }),
@@ -443,6 +443,15 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
     }
 
     if (!operation) throw unknownCommand(parsed.positionals)
+    if (operation.command === 'auth use' && parsed.positionals.length === 2) {
+      // Name the saved profiles so the next try works; "auth list" shows the details.
+      const names = Object.keys(loadProfiles(configPath).profiles)
+      throw invalidInput(
+        names.length
+          ? `Missing required argument <profile>. Saved profiles: ${names.join(', ')}. Run "postie auth use <profile>".`
+          : 'Missing required argument <profile>. No profiles are saved yet. Run "postie auth login" first.',
+      )
+    }
     validate(operation, parsed)
     const resumePage = prepareList(operation, parsed.flags, parsed.booleans.has('all'))
     io.command = operation.command
@@ -666,17 +675,7 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
       }
 
       if (sub === 'use') {
-        if (sub2 === undefined) {
-          if (mode === 'json') throw invalidInput('Missing required argument <profile>. Run "postie auth list" to see saved profiles.')
-          const rows = profileRows(loadProfiles(configPath))
-          io.stdout(
-            rows.length
-              ? `${rows.map(profileLine).join('\n')}\n\nSwitch with: postie auth use <profile>\n`
-              : 'No saved profiles. Sign in with: postie auth login\n',
-          )
-          return EXIT_CODES.ok
-        }
-        const name = validateProfileName(sub2)
+        const name = validateProfileName(sub2!)
         const store = loadProfiles(configPath)
         if (!store.profiles[name]) throw invalidInput(`Profile "${name}" does not exist. Run "postie auth list" to see saved profiles.`)
         store.activeProfile = name

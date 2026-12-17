@@ -163,7 +163,7 @@ test('auth import refuses to overwrite a profile without --replace and does not 
   assert.equal((await imp('ci', ['--replace'])).code, EXIT_CODES.ok)
 }))
 
-test('auth rename keeps the active profile active and refuses an existing name; auth use with no name lists profiles', withStore(async (configPath) => {
+test('auth rename keeps the active profile active and refuses an existing name; auth use with no name names the profiles', withStore(async (configPath) => {
   for (const profile of ['default', 'work']) {
     const cap = captureIo({ stdin: 'sk_x' })
     await runCli(['auth', 'import', '--token-stdin', '--profile', profile, '--api-url', API], { io: cap.io, env: {}, configPath })
@@ -177,8 +177,7 @@ test('auth rename keeps the active profile active and refuses an existing name; 
   assert.deepEqual(Object.keys(store.profiles), ['main', 'work'])
   assert.equal(store.activeProfile, 'main')
 
-  const listed = await run(['auth', 'use'], captureIo({ tty: true }))
-  assert.equal(listed.code, EXIT_CODES.ok)
-  assert.match(listed.cap.out(), /^\* main .*\n {2}work .*\n\nSwitch with: postie auth use <profile>\n$/)
-  assert.equal((await run(['auth', 'use'])).code, EXIT_CODES.invalidInput)
+  const missing = await run(['auth', 'use'])
+  assert.equal(missing.code, EXIT_CODES.invalidInput)
+  assert.match(JSON.parse(missing.cap.out()).error.message, /Saved profiles: main, work\. Run "postie auth use <profile>"\./)
 }))

@@ -246,18 +246,13 @@ interface Definition {
 
 export type CommandSpec = ReturnType<typeof define>
 
-/** `<name>` for a required argument, `[name]` for an optional one. */
-export function argumentLabel(arg: { name: string; required: boolean; repeatable: boolean }): string {
-  return (arg.required ? `<${arg.name}>` : `[${arg.name}]`) + (arg.repeatable ? '...' : '')
-}
-
 export function define({ command, operationId, summary, args = [], required = [], optional = [] }: Definition) {
   const operation = API_OPERATIONS.find((op) => op.operationId === operationId)
   const positional = args.map((token) => {
-    const name = token.replace(/\.\.\.$|\?$/, '')
+    const name = token.replace(/\.\.\.$/, '')
     return {
       name,
-      required: !token.endsWith('?'),
+      required: true,
       repeatable: token.endsWith('...'),
       description: name === 'itemId' && optional.includes('space') ? 'Dispatch item ID or absolute path' : argumentsByName[name][0],
       type: name === 'path' ? 'file' : 'string',
@@ -324,7 +319,7 @@ export function define({ command, operationId, summary, args = [], required = []
   const usage = [
     'postie',
     command,
-    ...positional.map(argumentLabel),
+    ...positional.map((a) => `<${a.name}>${a.repeatable ? '...' : ''}`),
     ...flags
       .filter((o) => !o.global)
       .map((o) => {
@@ -407,7 +402,7 @@ export function validate(
 ) {
   const args = parsed.positionals.slice(spec.command.split(' ').length)
   const missing = spec.arguments[args.length]
-  if (missing?.required) throw invalidInput(`Missing required argument <${missing.name}>.`)
+  if (missing) throw invalidInput(`Missing required argument <${missing.name}>.`)
   if (args.length > spec.arguments.length && !spec.arguments.at(-1)?.repeatable)
     throw invalidInput('Too many arguments.')
   for (const [index, arg] of spec.arguments.entries()) {

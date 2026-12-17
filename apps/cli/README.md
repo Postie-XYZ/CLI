@@ -222,7 +222,7 @@ Each account lives in its own named profile. The first sign-in is saved as `defa
 | You sign in with `--profile NAME` | The sign-in is saved as `NAME`. The active profile stays the same unless none is active yet. |
 | `--profile NAME` already holds a different account | Postie asks before replacing it. From a script, add `--replace`. The replaced session is signed out on the server. |
 
-`--profile NAME` on any other command uses that profile for that one command only. To change the active profile, run `postie auth use NAME`. Run `postie auth use` with no name to list your profiles, and `postie auth rename OLD NEW` to rename one.
+`--profile NAME` on any other command uses that profile for that one command only. To change the active profile, run `postie auth use NAME`. Run `postie auth list` to see your profiles, and `postie auth rename OLD NEW` to rename one.
 
 `postie auth import` follows the same rules: it never overwrites a saved profile without `--replace`, and it does not change the active profile unless none is active yet.
 

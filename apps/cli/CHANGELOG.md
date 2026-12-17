@@ -10,7 +10,7 @@ Signing in to a second account no longer overwrites the first.
 - `postie auth login --profile NAME` and `postie auth import --profile NAME` no longer change the active profile unless none is active yet. Use `postie auth use NAME` to switch.
 - `postie auth import` refuses to overwrite a saved profile without `--replace`.
 - New `postie auth rename OLD NEW`.
-- `postie auth use` with no name lists saved profiles.
+- `postie auth use` with no name says which profiles are saved.
 
 ## 1.0.1
 
