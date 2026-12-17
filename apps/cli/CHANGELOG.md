@@ -4,13 +4,21 @@ What changed in each version of `postie`, newest first. The [README](README.md) 
 
 ## 1.0.2
 
-Signing in to a second account no longer overwrites the first.
+Signing in to a second account no longer overwrites the first. Each account keeps its own profile.
 
-- `postie auth login` keeps each account in its own profile. A new account without `--profile` is asked for a name, or refused from a script. An existing profile holding another account is replaced only after confirmation or with `--replace`, and the replaced session is signed out on the server.
-- `postie auth login --profile NAME` and `postie auth import --profile NAME` no longer change the active profile unless none is active yet. Use `postie auth use NAME` to switch.
-- `postie auth import` refuses to overwrite a saved profile without `--replace`.
-- New `postie auth rename OLD NEW`.
-- `postie auth use` with no name says which profiles are saved.
+Two changes affect scripts:
+
+| 1.0.1 | 1.0.2 |
+| --- | --- |
+| `auth login --profile NAME` and `auth import --profile NAME` made `NAME` the active profile | The active profile stays the same unless none is active yet. Run `postie auth use NAME` to switch. |
+| `auth login` and `auth import` overwrote a saved profile without asking | A profile that holds a different account is replaced only after you confirm, or with `--replace` |
+
+- `postie auth login` without `--profile` refreshes the profile of an account that is already saved. For a new account, it asks for a profile name and suggests one from the email domain (`conor@gopostie.xyz` → `gopostie`). From a script, it refuses and asks for `--profile`.
+- When a profile's session is replaced, Postie signs it out on the server. When a sign-in is refused or cancelled, Postie signs out the new session and saves nothing.
+- `postie auth login` and `postie auth import` say whether the saved profile is now active, and which profile was active before.
+- New `postie auth rename OLD NEW` renames a saved profile. The active profile stays active.
+- `postie auth use` with no name lists the saved profile names in its error.
+- `postie auth logout` says which profile became active after removing the active one.
 
 ## 1.0.1
 

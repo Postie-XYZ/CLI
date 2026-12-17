@@ -193,7 +193,7 @@ Postie uses the first available credential in this order:
 
 ### Which server
 
-Each saved profile remembers the server it signed in to. To use another server, switch profile (`--profile work` or `postie auth use work`).
+Each saved profile remembers the server it signed in to. To use another server, add `--profile work` to one command, or run `postie auth use work` to switch the active profile.
 
 - `--api-url` or `POSTIE_API_URL` sets the server for `auth login` or `auth import` (defaults to `https://api.gopostie.xyz`).
 - A saved profile refuses a different `--api-url` or `POSTIE_API_URL` so credentials are never sent to the wrong server.
@@ -209,7 +209,7 @@ For a custom or local server, replace `CLIENT_ID` with your WorkOS client ID.
 | Custom server | `postie auth login --api-url https://api.example.com --client-id CLIENT_ID --profile custom` |
 | Local | `postie auth login --api-url http://api.localhost:3000 --client-id CLIENT_ID --profile local` |
 
-Use `postie auth status` to check the active account, `postie auth use default --workspace WORKSPACE_ID` to set a profile's default workspace, and `postie auth logout` to sign out.
+Use `postie auth status` to check the active account, `postie auth use default --workspace WORKSPACE_ID` to set a profile's default workspace, and `postie auth logout` to sign out. Signing out of the active profile makes another saved profile active, and Postie says which.
 
 #### Several accounts
 
