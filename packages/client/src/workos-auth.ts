@@ -16,6 +16,25 @@ export function defaultClientIdForApiUrl(apiUrl: string): string | null {
   return null
 }
 
+/**
+ * Maps an `api.<host>` server URL to Postie's account-chooser sign-in URL for CLI pairing.
+ * Returns null for non-`api.` custom hosts so callers fall back to WorkOS's verification URL.
+ */
+export function cliSignInUrlForApiUrl(apiUrl: string, userCode: string): string | null {
+  try {
+    const parsed = new URL(apiUrl)
+    const host = parsed.hostname.toLowerCase()
+    if (!host.startsWith('api.') || host.length <= 4) return null
+    const mailUrl = new URL(parsed.origin)
+    mailUrl.hostname = `mail.${host.slice(4)}`
+    mailUrl.pathname = '/cli/sign-in'
+    mailUrl.search = new URLSearchParams({ code: userCode }).toString()
+    return mailUrl.toString()
+  } catch {
+    return null
+  }
+}
+
 export interface DeviceAuthorization {
   device_code: string
   user_code: string

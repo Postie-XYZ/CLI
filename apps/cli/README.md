@@ -201,7 +201,7 @@ Each saved profile remembers the server it signed in to. To use another server, 
 
 ### Sign in and switch profiles
 
-For a custom or local server, replace `CLIENT_ID` with your WorkOS client ID.
+`postie auth login` opens Postie's account chooser in your browser so you can pick an account or sign in to another one before confirming the device code. For a custom or local server, replace `CLIENT_ID` with your WorkOS client ID.
 
 | Server | Command |
 | --- | --- |

@@ -2,6 +2,10 @@
 
 What changed in each version of `postie`, newest first. The [README](README.md) describes how everything works today.
 
+## Unreleased
+
+- `postie auth login` now opens Postie's account chooser (`/cli/sign-in`) before the device code screen so you can see and pick which account you are signing in to, or sign in to another account. Custom non-`api.` hosts continue to open the WorkOS verification URL directly.
+
 ## 1.0.2
 
 Signing in to a second account no longer overwrites the first. Each account keeps its own profile.

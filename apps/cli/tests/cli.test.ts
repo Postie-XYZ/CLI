@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import { runCli } from '../src/commands.ts'
 import { EXIT_CODES } from '@postie-internal/cli-common/errors'
 import type { CliIo } from '@postie-internal/cli-common/output'
-import { defaultClientIdForApiUrl } from '@postie-internal/client/workos-auth'
+import { cliSignInUrlForApiUrl, defaultClientIdForApiUrl } from '@postie-internal/client/workos-auth'
 
 function captureIo(options: { isTTY?: boolean; stdin?: string } = {}) {
   let stdout = ''
@@ -357,12 +357,28 @@ test('auth login completes WorkOS device flow, auto-refreshes expired sessions, 
     }
 
     const loginCap = captureIo()
+    const openedUrls: string[] = []
     const loginCode = await runCli(
-      ['auth', 'login', '--api-url', 'https://api.example.test', '--client-id', 'client_test_123', '--no-browser'],
-      { io: loginCap.io, env: {}, configPath, fetchImpl, sleep: async () => {} },
+      ['auth', 'login', '--api-url', 'https://api.example.test', '--client-id', 'client_test_123'],
+      {
+        io: { ...loginCap.io, isTTY: true },
+        env: {},
+        configPath,
+        fetchImpl,
+        sleep: async () => {},
+        openBrowser: (url) => {
+          openedUrls.push(url)
+          return true
+        },
+      },
     )
     assert.equal(loginCode, EXIT_CODES.ok)
     assert.equal(defaultClientIdForApiUrl('https://api.example.test'), null)
+    assert.equal(cliSignInUrlForApiUrl('https://api.gopostie.xyz', 'ABCD-EFGH'), 'https://mail.gopostie.xyz/cli/sign-in?code=ABCD-EFGH')
+    assert.equal(cliSignInUrlForApiUrl('http://api.localhost:3000', 'ABCD-EFGH'), 'http://mail.localhost:3000/cli/sign-in?code=ABCD-EFGH')
+    assert.equal(cliSignInUrlForApiUrl('https://custom.example.test', 'ABCD-EFGH'), null)
+    assert.deepEqual(openedUrls, ['https://mail.example.test/cli/sign-in?code=ABCD-EFGH'])
+    assert.match(loginCap.getStderr(), /https:\/\/mail\.example\.test\/cli\/sign-in\?code=ABCD-EFGH/)
     assert.equal(defaultClientIdForApiUrl('https://api.gopostie.xyz'), 'client_01M94MYAXKMGPJGRTZQQGZ0V01')
     assert.equal(pollCount, 2)
     assert.ok(!loginCap.getStdout().includes(accessJwt), 'access token must never print to stdout')
@@ -384,6 +400,55 @@ test('auth login completes WorkOS device flow, auto-refreshes expired sessions, 
     assert.equal(outCode, EXIT_CODES.ok)
     assert.equal(signOutCalled, true)
     assert.equal(JSON.parse(outCap.getStdout()).data.sessionSignedOut, true)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('auth login falls back to WorkOS verification URL for non-api custom hosts', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'postie-cli-fallback-'))
+  const configPath = join(dir, 'profiles.json')
+  try {
+    const fetchImpl: typeof fetch = async (input) => {
+      const url = String(input)
+      if (url.endsWith('/user_management/authorize/device')) {
+        return jsonResponse({
+          device_code: 'dev_code_fallback',
+          user_code: 'WXYZ-1234',
+          verification_uri: 'https://auth.example/device',
+          verification_uri_complete: 'https://auth.example/device?user_code=WXYZ-1234',
+          expires_in: 300,
+          interval: 1,
+        })
+      }
+      if (url.endsWith('/user_management/authenticate')) {
+        return jsonResponse({
+          access_token: 'header.payload.sig',
+          refresh_token: 'rt_fallback',
+          user: { id: 'user_2', email: 'alex@example.com' },
+        })
+      }
+      return jsonResponse({}, 404)
+    }
+    const cap = captureIo()
+    const opened: string[] = []
+    const code = await runCli(
+      ['auth', 'login', '--api-url', 'https://custom.example.test', '--client-id', 'client_test_123'],
+      {
+        io: { ...cap.io, isTTY: true },
+        env: {},
+        configPath,
+        fetchImpl,
+        sleep: async () => {},
+        openBrowser: (url) => {
+          opened.push(url)
+          return true
+        },
+      },
+    )
+    assert.equal(code, EXIT_CODES.ok)
+    assert.deepEqual(opened, ['https://auth.example/device?user_code=WXYZ-1234'])
+    assert.match(cap.getStderr(), /https:\/\/auth\.example\/device\?user_code=WXYZ-1234/)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

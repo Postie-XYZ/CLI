@@ -25,6 +25,7 @@ import {
   type StoredProfile,
 } from '@postie-internal/client/profiles'
 import {
+  cliSignInUrlForApiUrl,
   defaultClientIdForApiUrl,
   jwtExpiresAtMs,
   pollDeviceToken,
@@ -506,7 +507,10 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
           timeoutMs,
           fetchImpl: options.fetchImpl,
         })
-        const verifyUrl = device.verification_uri_complete ?? device.verification_uri
+        const verifyUrl =
+          cliSignInUrlForApiUrl(apiUrl, device.user_code) ??
+          device.verification_uri_complete ??
+          device.verification_uri
         io.stderr(`Open this URL to sign in to Postie:\n  ${verifyUrl}\nCode: ${device.user_code}\nWaiting for approval…\n`)
         if (!parsed.booleans.has('no-browser') && io.isTTY) {
           const openFn = options.openBrowser ?? tryOpenBrowser
