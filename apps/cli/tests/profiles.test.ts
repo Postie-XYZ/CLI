@@ -84,39 +84,42 @@ test('login as a second account never overwrites the first: a script is refused,
   const run = (args: string[], cap: ReturnType<typeof captureIo>) =>
     runCli(args, { io: cap.io, env: {}, configPath, fetchImpl: server.fetchImpl, sleep: async () => {} })
 
-  assert.equal(await run(LOGIN, captureIo()), EXIT_CODES.ok)
-  assert.equal(read(configPath).profiles.default.user.email, 'conor@cjwr.dev')
+  const first = captureIo({ tty: true, answers: [''] })
+  assert.equal(await run(LOGIN, first), EXIT_CODES.ok)
+  assert.equal(first.questions[0], 'Name for this profile [cjwr]: ')
+  assert.match(first.err(), /Choose a name for conor@cjwr\.dev\./)
+  assert.equal(read(configPath).profiles.cjwr.user.email, 'conor@cjwr.dev')
 
   // Script (no prompt): refused, nothing saved, and the unused new session is signed out.
   server.as(GOPOSTIE)
   const script = captureIo()
   assert.equal(await run(LOGIN, script), EXIT_CODES.invalidInput)
   assert.match(JSON.parse(script.out()).error.message, /conor@gopostie\.xyz is not saved in any profile yet\. Nothing was saved\./)
-  assert.deepEqual(Object.keys(read(configPath).profiles), ['default'])
-  assert.equal(read(configPath).profiles.default.user.email, 'conor@cjwr.dev')
+  assert.deepEqual(Object.keys(read(configPath).profiles), ['cjwr'])
+  assert.equal(read(configPath).profiles.cjwr.user.email, 'conor@cjwr.dev')
   assert.deepEqual(server.signedOut, ['at_user_gp_2'])
 
   // Person: an invalid name and a taken name are rejected, then Enter takes the suggestion.
-  const person = captureIo({ tty: true, answers: ['bad name!', 'default', ''] })
+  const person = captureIo({ tty: true, answers: ['bad name!', 'cjwr', ''] })
   assert.equal(await run(LOGIN, person), EXIT_CODES.ok)
   assert.equal(person.questions[0], 'Name for this profile [gopostie]: ')
   assert.match(person.err(), /You already have another profile on this machine, so choose a name for conor@gopostie\.xyz\./)
   assert.match(person.err(), /Profile name must be/)
-  assert.match(person.err(), /"default" already holds conor@cjwr\.dev/)
+  assert.match(person.err(), /"cjwr" already holds conor@cjwr\.dev/)
   const store = read(configPath)
-  assert.equal(store.profiles.default.user.email, 'conor@cjwr.dev')
+  assert.equal(store.profiles.cjwr.user.email, 'conor@cjwr.dev')
   assert.equal(store.profiles.gopostie.user.email, 'conor@gopostie.xyz')
   assert.equal(store.activeProfile, 'gopostie')
-  assert.match(person.out(), /"gopostie" is now the active profile \(was "default"\)/)
+  assert.match(person.out(), /"gopostie" is now the active profile \(was "cjwr"\)/)
 
   // Same account again: refreshes its own profile in place, no prompt, no new profile.
   server.as({ id: 'user_cjwr', email: 'conor@cjwr.dev' })
   const again = captureIo({ tty: true })
   assert.equal(await run(LOGIN, again), EXIT_CODES.ok)
   assert.deepEqual(again.questions, [])
-  assert.deepEqual(Object.keys(read(configPath).profiles), ['default', 'gopostie'])
-  assert.equal(read(configPath).profiles.default.token, 'at_user_cjwr_4')
-  assert.equal(read(configPath).activeProfile, 'default')
+  assert.deepEqual(Object.keys(read(configPath).profiles), ['cjwr', 'gopostie'])
+  assert.equal(read(configPath).profiles.cjwr.token, 'at_user_cjwr_4')
+  assert.equal(read(configPath).activeProfile, 'cjwr')
 }))
 
 test('login --profile saves without changing the active profile, and replaces another account only when confirmed', withStore(async (configPath) => {
@@ -130,20 +133,20 @@ test('login --profile saves without changing the active profile, and replaces an
   const work = captureIo()
   assert.equal(await run([...LOGIN, '--profile', 'work'], work), EXIT_CODES.ok)
   assert.equal(JSON.parse(work.out()).data.active, false)
-  assert.equal(read(configPath).activeProfile, 'default')
+  assert.equal(read(configPath).activeProfile, 'cjwr')
 
-  // --profile default holds another account: a script is refused, a person who says no is refused.
-  assert.equal(await run([...LOGIN, '--profile', 'default'], captureIo()), EXIT_CODES.invalidInput)
+  // --profile cjwr holds another account: a script is refused, a person who says no is refused.
+  assert.equal(await run([...LOGIN, '--profile', 'cjwr'], captureIo()), EXIT_CODES.invalidInput)
   const declined = captureIo({ tty: true, answers: ['n'] })
-  assert.equal(await run([...LOGIN, '--profile', 'default'], declined), EXIT_CODES.invalidInput)
-  assert.match(declined.questions[0], /Profile "default" holds conor@cjwr\.dev on https:\/\/api\.example\.test\. Replace it with conor@gopostie\.xyz\?/)
-  assert.equal(read(configPath).profiles.default.user.email, 'conor@cjwr.dev')
+  assert.equal(await run([...LOGIN, '--profile', 'cjwr'], declined), EXIT_CODES.invalidInput)
+  assert.match(declined.questions[0], /Profile "cjwr" holds conor@cjwr\.dev on https:\/\/api\.example\.test\. Replace it with conor@gopostie\.xyz\?/)
+  assert.equal(read(configPath).profiles.cjwr.user.email, 'conor@cjwr.dev')
   assert.equal(server.signedOut.includes('at_user_cjwr_1'), false)
 
   // --replace overwrites and signs the old session out on the server.
   const replaced = captureIo()
-  assert.equal(await run([...LOGIN, '--profile', 'default', '--replace'], replaced), EXIT_CODES.ok)
-  assert.equal(read(configPath).profiles.default.user.email, 'conor@gopostie.xyz')
+  assert.equal(await run([...LOGIN, '--profile', 'cjwr', '--replace'], replaced), EXIT_CODES.ok)
+  assert.equal(read(configPath).profiles.cjwr.user.email, 'conor@gopostie.xyz')
   assert.equal(JSON.parse(replaced.out()).data.replaced.user, 'conor@cjwr.dev')
   assert.ok(server.signedOut.includes('at_user_cjwr_1'))
 }))

@@ -25,6 +25,7 @@ import {
   type StoredProfile,
 } from '@postie-internal/client/profiles'
 import {
+  cliSignInUrlForApiUrl,
   defaultClientIdForApiUrl,
   jwtExpiresAtMs,
   pollDeviceToken,
@@ -201,7 +202,12 @@ async function askProfileName(input: {
   suggestion: string
 }): Promise<string | null> {
   const { ask, io, store, who, suggestion } = input
-  io.stderr(`You already have another profile on this machine, so choose a name for ${who}.\n`)
+  const hasOthers = Object.keys(store.profiles).length > 0
+  io.stderr(
+    hasOthers
+      ? `You already have another profile on this machine, so choose a name for ${who}.\n`
+      : `Choose a name for ${who}.\n`,
+  )
   for (let attempt = 0; attempt < 5; attempt++) {
     const answer = await ask(`Name for this profile [${suggestion}]: `)
     if (answer === null) return null
@@ -506,7 +512,10 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
           timeoutMs,
           fetchImpl: options.fetchImpl,
         })
-        const verifyUrl = device.verification_uri_complete ?? device.verification_uri
+        const verifyUrl =
+          cliSignInUrlForApiUrl(apiUrl, device.user_code) ??
+          device.verification_uri_complete ??
+          device.verification_uri
         io.stderr(`Open this URL to sign in to Postie:\n  ${verifyUrl}\nCode: ${device.user_code}\nWaiting for approval…\n`)
         if (!parsed.booleans.has('no-browser') && io.isTTY) {
           const openFn = options.openBrowser ?? tryOpenBrowser
@@ -555,18 +564,25 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
           const match = Object.entries(store.profiles).find(([, saved]) => sameAccount(saved, apiUrl, user))
           if (match) {
             profileName = match[0]
-          } else if (Object.keys(store.profiles).length === 0) {
-            profileName = 'default'
           } else {
-            const chosen = ask ? await askProfileName({ ask, io, store, who, suggestion: suggestProfileName(user?.email, store) }) : null
-            if (!chosen) {
+            const suggestion = suggestProfileName(user?.email, store)
+            const hasOthers = Object.keys(store.profiles).length > 0
+            if (ask) {
+              const chosen = await askProfileName({ ask, io, store, who, suggestion })
+              if (!chosen) {
+                await discardNewSession()
+                throw invalidInput('Sign-in cancelled. Nothing was saved.')
+              }
+              profileName = chosen
+            } else if (!hasOthers) {
+              profileName = suggestion
+            } else {
               await discardNewSession()
               throw invalidInput(
                 `${who} is not saved in any profile yet. Nothing was saved. ` +
                   `Sign in again with --profile <name> to keep it alongside your other profiles.`,
               )
             }
-            profileName = chosen
           }
         }
 

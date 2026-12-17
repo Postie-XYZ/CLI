@@ -2,6 +2,11 @@
 
 What changed in each version of `postie`, newest first. The [README](README.md) describes how everything works today.
 
+## 1.0.3
+
+- `postie auth login` now opens Postie's account chooser (`/cli/sign-in`) before the device code screen so you can see and pick which account you are signing in to, or sign in to another account. Custom non-`api.` hosts continue to open the WorkOS verification URL directly.
+- `postie auth login` without `--profile` now asks for a profile name (suggesting one from the email domain, such as `conor@gopostie.xyz` → `gopostie`) on your first sign-in too, instead of automatically naming it `default`. From a script, the first sign-in uses the suggested name and additional accounts require `--profile`.
+
 ## 1.0.2
 
 Signing in to a second account no longer overwrites the first. Each account keeps its own profile.

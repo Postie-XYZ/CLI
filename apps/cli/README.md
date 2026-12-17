@@ -201,7 +201,7 @@ Each saved profile remembers the server it signed in to. To use another server, 
 
 ### Sign in and switch profiles
 
-For a custom or local server, replace `CLIENT_ID` with your WorkOS client ID.
+`postie auth login` opens Postie's account chooser in your browser so you can pick an account or sign in to another one before confirming the device code. For a custom or local server, replace `CLIENT_ID` with your WorkOS client ID.
 
 | Server | Command |
 | --- | --- |
@@ -213,12 +213,12 @@ Use `postie auth status` to check the active account, `postie auth use default -
 
 #### Several accounts
 
-Each account lives in its own named profile. The first sign-in is saved as `default`.
+Each account lives in its own named profile. When you sign in as a new account without `--profile`, Postie asks for a profile name and suggests one from the email domain (`conor@gopostie.xyz` → `gopostie`).
 
 | Situation | What happens |
 | --- | --- |
 | You sign in again as an account that is already saved | Its profile is refreshed in place and becomes active. |
-| You sign in as a new account without `--profile` | Postie asks for a name, suggesting one from the email domain (`conor@gopostie.xyz` → `gopostie`). The new profile becomes active. From a script, Postie refuses and asks for `--profile`. |
+| You sign in as a new account without `--profile` | Postie asks for a name, suggesting one from the email domain (`conor@gopostie.xyz` → `gopostie`), and makes it active. From a script, the first sign-in uses the suggested name; additional accounts require `--profile`. |
 | You sign in with `--profile NAME` | The sign-in is saved as `NAME`. The active profile stays the same unless none is active yet. |
 | `--profile NAME` already holds a different account | Postie asks before replacing it. From a script, add `--replace`. The replaced session is signed out on the server. |
 
