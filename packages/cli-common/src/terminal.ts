@@ -19,7 +19,12 @@ const fields: Record<string, string[]> = {
   'dispatch share-links list': ['id', 'access', 'status', 'expiresAt', 'revokedAt'],
   'mail labels list': ['id', 'name'],
   'mail recipients list': ['email', 'name'],
+  'mail contacts list': ['id', 'name', 'company', 'emails', 'phones'],
+  'mail calendars list': ['id', 'name', 'source', 'canEdit'],
+  'mail calendars events list': ['eventId', 'title', 'start', 'end', 'timeZone', 'location', 'originalStart'],
 }
+
+const yesNo = new Set(['unread', 'canEdit', 'canInvite', 'isDefault', 'allDay', 'busy', 'private'])
 
 function label(key: string): string {
   if (key === 'id') return 'ID'
@@ -28,14 +33,17 @@ function label(key: string): string {
 
 function display(key: string, value: unknown): string {
   if (value == null) return '—'
-  if (key === 'unread') return value ? 'yes' : 'no'
+  if (yesNo.has(key)) return value ? 'yes' : 'no'
   if (typeof value === 'number' && key.endsWith('At') && Number.isFinite(new Date(value).getTime())) {
     return new Date(value).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'
   }
-  if (Array.isArray(value)) return value.map((item) => display('', item)).join(', ') || '—'
+  if (Array.isArray(value)) return value.map((item) => display(key, item)).join(', ') || '—'
   if (typeof value === 'object') {
     const row = value as Row
     if (key === 'from' && row.email) return display('', row.email)
+    // A contact's addresses and numbers, such as "a@example.com (work)".
+    if (key === 'emails' || key === 'phones')
+      return display('', row.email ?? row.number) + (row.label ? ` (${display('', row.label)})` : '')
     return Object.entries(row)
       .map(([k, v]) => label(k) + ': ' + display(k, v))
       .join(' · ')

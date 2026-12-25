@@ -1,6 +1,6 @@
 import { API_FOLDERS, API_MAIL_ACTIONS, API_OPERATIONS, SCHEMA_FIELDS, type ApiOperationId } from '@postie-internal/client/contract'
 import { invalidInput } from '@postie-internal/cli-common/errors'
-import { startOfDay } from './dates.ts'
+import { eventRange, startOfDay } from './dates.ts'
 
 export const globalValues: Record<string, string> = {
   profile: 'name',
@@ -85,6 +85,8 @@ const options: Record<string, string> = {
   access: 'Choose anyone, password or email',
   days: 'Days until the link expires (default 14)',
   'password-stdin': 'Read the link password from stdin for password access',
+  calendar: 'Only events in this calendar (ID from "postie mail calendars list")',
+  'original-start': 'Which date of a repeating event, as originalStart in the events list. Without it, the first date',
 }
 
 const argumentsByName: Record<string, [string, string]> = {
@@ -103,6 +105,8 @@ const argumentsByName: Record<string, [string, string]> = {
   itemId: ['Dispatch item ID', 'item_123'],
   sessionId: ['Unfinished upload ID', 'session_123'],
   linkId: ['Share link ID', 'link_123'],
+  contactId: ['Contact ID', 'contact_123'],
+  eventId: ['Event ID', 'event_123'],
 }
 
 const examples: Record<string, string[]> = {
@@ -111,6 +115,10 @@ const examples: Record<string, string[]> = {
   'mail messages list': ['--mailbox me@example.com --since today', '--mailbox mb_123 --q "meeting notes"', '--mailbox me@example.com --fields id,subject --all --max-items 50'],
   'mail messages attachments get': ['msg_123 att_123 --out report.pdf'],
   'mail messages delete-forever': ['msg_123 --confirm --yes'],
+  'mail contacts list': ['--mailbox me@example.com', '--mailbox me@example.com --fields name,emails --all'],
+  'mail contacts get': ['contact_123 --mailbox me@example.com'],
+  'mail calendars events list': ['', '--from today --to tomorrow', '--from 2026-12-01 --to 2026-12-31 --calendar cal_123'],
+  'mail calendars events get': ['event_123', 'event_123 --original-start 2026-12-07T09:30'],
   'mail labels list': ['--mailbox mb_123'],
   'mail signatures list': ['--mailbox mb_123'],
   'mail actions run': ['--action read --mailbox mb_123 --message msg_123'],
@@ -179,6 +187,8 @@ const values: Record<string, string> = {
   attach: 'PATH',
   'operation-id': 'ID',
   'client-id': 'ID',
+  calendar: 'ID',
+  'original-start': 'DATE',
 }
 
 export const shells = ['bash', 'zsh', 'fish', 'powershell']
@@ -201,12 +211,14 @@ const limits: Record<string, number> = {
   'workspaces list': 100,
   'mail recipients list': 20,
   'mail outbox list': 50,
+  'mail contacts list': 100,
 }
 const collections: Record<string, string[]> = {
   'mail messages list': [...SCHEMA_FIELDS.MessageSummary],
   'mail mailboxes list': [...SCHEMA_FIELDS.Mailbox],
   'workspaces list': [...SCHEMA_FIELDS.Workspace],
   'dispatch list': [...SCHEMA_FIELDS.DispatchItem],
+  'mail contacts list': [...SCHEMA_FIELDS.Contact],
 }
 
 const exclusions = [
@@ -259,6 +271,10 @@ export function define({ command, operationId, summary, args = [], required = []
       choices: name === 'shell' ? shells : [],
     }
   })
+  // Everywhere else --from and --to are email addresses.
+  const listsEvents = command === 'mail calendars events list'
+  // Reading contacts is enough to look up their mailbox.
+  const readsContacts = command.startsWith('mail contacts ')
   const supportsDryRun = ['mail send', 'dispatch upload', 'dispatch share-links create'].includes(command)
   const selectableFields = collections[command]
   const local = [...required, ...optional]
@@ -272,7 +288,7 @@ export function define({ command, operationId, summary, args = [], required = []
       ? ['help', 'version']
       : [...Object.keys(globals), 'help', 'version'].filter((key) => !local.includes(key))
   const flags = [...local, ...inherited].map((name) => {
-    const value = values[name]
+    const value = listsEvents && ['from', 'to'].includes(name) ? 'DATE' : values[name]
     const allowed =
       name === 'folder' && !command.startsWith('dispatch ') ? [...API_FOLDERS] : (choices[name] ?? [])
     let description = options[name]
@@ -292,6 +308,9 @@ export function define({ command, operationId, summary, args = [], required = []
       description = 'Allowed addresses for email access (repeatable)'
     if (name === 'profile' && ['auth import', 'auth login'].includes(command))
       description = 'Name for the saved profile'
+    if (listsEvents && name === 'from') description = 'First day: today, tomorrow, yesterday or YYYY-MM-DD (default today)'
+    if (listsEvents && name === 'to') description = 'Last day, included (default six days after --from, at most 100 days in all)'
+    if (readsContacts && name === 'mailbox') description = 'Mailbox ID or active address'
     if (name === 'help') description = 'Show this help'
     if (name === 'version') description = 'Show the CLI version'
     const type = !value
@@ -331,7 +350,7 @@ export function define({ command, operationId, summary, args = [], required = []
   const writesServer = operation?.method === 'POST' && !['mail messages batch-get'].includes(command)
   const conditionalPermissions = {
     ...(command === 'mail send' ? { attach: API_OPERATIONS.find(op => op.operationId === 'addDraftAttachment')?.permission } : {}),
-    ...(local.includes('mailbox') ? { mailboxAddress: 'mail:read' } : {}),
+    ...(local.includes('mailbox') && !readsContacts ? { mailboxAddress: 'mail:read' } : {}),
     ...(command === 'dispatch share-links create' ? { absolutePath: 'dispatch:read' } : {}),
   }
   return {
@@ -455,6 +474,8 @@ export function validate(
       throw invalidInput(`Confirmation requires --${flag.name}.`, 'confirmation_required')
     throw invalidInput(`Missing required flag --${flag.name}.`)
   }
+  if (spec.command === 'mail calendars events list')
+    eventRange(parsed.flags.get('from')?.[0], parsed.flags.get('to')?.[0], Date.now())
   for (const [a, b] of spec.conflicts) {
     if (seen.has(a) && seen.has(b)) throw invalidInput(`Cannot combine --${a} with --${b}.`)
   }

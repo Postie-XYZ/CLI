@@ -3,7 +3,7 @@
   "info": {
     "title": "Postie API",
     "version": "1.0.0",
-    "description": "Postie mail and Dispatch files for apps, scripts and agents. Every response is JSON with `data` or `error`, plus `requestId`. `/v1` only ever gains fields and operations; nothing published is removed or renamed."
+    "description": "Postie mail, contacts, calendars and Dispatch files for apps, scripts and agents. Every response is JSON with `data` or `error`, plus `requestId`. `/v1` only ever gains fields and operations; nothing published is removed or renamed."
   },
   "servers": [
     {
@@ -23,6 +23,14 @@
     {
       "name": "Mail",
       "description": "Mailboxes, messages and attachments."
+    },
+    {
+      "name": "Contacts",
+      "description": "Saved contacts in each mailbox, and what changed since last time."
+    },
+    {
+      "name": "Calendar",
+      "description": "Calendars and events, and what changed since last time."
     },
     {
       "name": "Dispatch",
@@ -316,7 +324,7 @@
       "get": {
         "operationId": "listMailboxes",
         "summary": "List the mailboxes this credential may read in a workspace.",
-        "description": "A person sees their own mailbox and the shared inboxes and groups they belong to. A workspace key sees only mailboxes it was granted, and a personal mailbox only while its owner's approval stands. 404 when the workspace has no mail access through the API.",
+        "description": "A person sees their own mailbox and the shared inboxes and groups they belong to. A workspace key sees only mailboxes it was granted, and a personal mailbox only while its owner's approval stands. 404 when the workspace has no mail access through the API. `contacts:read` is enough on its own, without unread counts.",
         "tags": [
           "Mail"
         ],
@@ -3930,6 +3938,2437 @@
         }
       }
     },
+    "/v1/workspaces/{workspaceId}/mail/mailboxes/{mailboxId}/contacts": {
+      "get": {
+        "operationId": "listContacts",
+        "summary": "List the saved contacts in a mailbox, by name.",
+        "description": "Each mailbox has its own contacts. Recent recipients nobody saved are not included; `listRecipients` suggests those. To keep a copy up to date, use `listContactChanges` instead.",
+        "tags": [
+          "Contacts"
+        ],
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mailboxId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1 to 200. Default 100.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "`nextCursor` from the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-postie-permission": "contacts:read",
+        "x-postie-callers": [
+          "person",
+          "user_key",
+          "service_key"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: A parameter or the request body is missing, malformed or not supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`: No credential was sent, or the credential is invalid, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: The credential is valid but its permissions or policy do not allow this request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: The resource does not exist or this credential cannot see it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: Too many requests. Wait for the number of seconds in Retry-After, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`maintenance`: Postie is in short planned maintenance. Retry after Retry-After seconds. `unavailable`: A service Postie depends on did not answer in time. Retry with backoff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createContact",
+        "summary": "Save a new contact.",
+        "description": "Needs edit access to the mailbox. `conflict` means another contact already has the card's UID or file name.",
+        "tags": [
+          "Contacts"
+        ],
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mailboxId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateContactRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-postie-permission": "contacts:write",
+        "x-postie-callers": [
+          "person",
+          "user_key",
+          "service_key"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: A parameter or the request body is missing, malformed or not supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`: No credential was sent, or the credential is invalid, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: The credential is valid but its permissions or policy do not allow this request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: The resource does not exist or this credential cannot see it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: The request conflicts with the resource's current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: Too many requests. Wait for the number of seconds in Retry-After, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`maintenance`: Postie is in short planned maintenance. Retry after Retry-After seconds. `unavailable`: A service Postie depends on did not answer in time. Retry with backoff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/mail/mailboxes/{mailboxId}/contacts/{contactId}": {
+      "get": {
+        "operationId": "getContact",
+        "summary": "Read one saved contact.",
+        "description": "Returns every field, including notes and custom fields.",
+        "tags": [
+          "Contacts"
+        ],
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mailboxId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contactId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-postie-permission": "contacts:read",
+        "x-postie-callers": [
+          "person",
+          "user_key",
+          "service_key"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: A parameter or the request body is missing, malformed or not supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`: No credential was sent, or the credential is invalid, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: The credential is valid but its permissions or policy do not allow this request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: The resource does not exist or this credential cannot see it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: Too many requests. Wait for the number of seconds in Retry-After, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`maintenance`: Postie is in short planned maintenance. Retry after Retry-After seconds. `unavailable`: A service Postie depends on did not answer in time. Retry with backoff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/mail/mailboxes/{mailboxId}/contacts/batch": {
+      "post": {
+        "operationId": "getContactBatch",
+        "summary": "Read up to 200 saved contacts at once.",
+        "description": "For contacts apps and sync tools. Ids that are not in this mailbox are left out of the answer.",
+        "tags": [
+          "Contacts"
+        ],
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mailboxId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactBatchRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-postie-permission": "contacts:read",
+        "x-postie-callers": [
+          "person",
+          "user_key",
+          "service_key"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactBatchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: A parameter or the request body is missing, malformed or not supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`: No credential was sent, or the credential is invalid, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: The credential is valid but its permissions or policy do not allow this request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: The resource does not exist or this credential cannot see it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: Too many requests. Wait for the number of seconds in Retry-After, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`maintenance`: Postie is in short planned maintenance. Retry after Retry-After seconds. `unavailable`: A service Postie depends on did not answer in time. Retry with backoff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/mail/mailboxes/{mailboxId}/contact-book": {
+      "get": {
+        "operationId": "getContactBook",
+        "summary": "Check whether a mailbox's contacts have changed.",
+        "description": "A cheap check for sync tools: compare `syncToken` with the last one, and call `listContactChanges` only when it differs.",
+        "tags": [
+          "Contacts"
+        ],
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mailboxId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-postie-permission": "contacts:read",
+        "x-postie-callers": [
+          "person",
+          "user_key",
+          "service_key"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactBookResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: A parameter or the request body is missing, malformed or not supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`: No credential was sent, or the credential is invalid, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: The credential is valid but its permissions or policy do not allow this request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: The resource does not exist or this credential cannot see it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: Too many requests. Wait for the number of seconds in Retry-After, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`maintenance`: Postie is in short planned maintenance. Retry after Retry-After seconds. `unavailable`: A service Postie depends on did not answer in time. Retry with backoff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/mail/mailboxes/{mailboxId}/contact-book/changes": {
+      "get": {
+        "operationId": "listContactChanges",
+        "summary": "List contacts added, edited or deleted since a sync token.",
+        "description": "Without `syncToken` it lists every contact. While `more` is true, call again with the returned `syncToken`; changes made after the first page wait for the next round. A `conflict` error means the token is too old or from another book: start again without one and replace your copy.",
+        "tags": [
+          "Contacts"
+        ],
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mailboxId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "syncToken",
+            "in": "query",
+            "required": false,
+            "description": "The `syncToken` from the last answer.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "detail",
+            "in": "query",
+            "required": false,
+            "description": "`full` (default) or `versions`, which leaves `contact` null.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1 to 200, or to 1000 with `detail=versions`. Default 200.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-postie-permission": "contacts:read",
+        "x-postie-callers": [
+          "person",
+          "user_key",
+          "service_key"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactChangesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: A parameter or the request body is missing, malformed or not supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`: No credential was sent, or the credential is invalid, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: The credential is valid but its permissions or policy do not allow this request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: The resource does not exist or this credential cannot see it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: The request conflicts with the resource's current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: Too many requests. Wait for the number of seconds in Retry-After, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`maintenance`: Postie is in short planned maintenance. Retry after Retry-After seconds. `unavailable`: A service Postie depends on did not answer in time. Retry with backoff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/mail/mailboxes/{mailboxId}/contacts/cards": {
+      "post": {
+        "operationId": "getContactCards",
+        "summary": "Read the original cards of contacts saved by contacts apps.",
+        "description": "For sync tools. A card holds details Postie does not show, such as a photo or birthday.",
+        "tags": [
+          "Contacts"
+        ],
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mailboxId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactCardsRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-postie-permission": "contacts:read",
+        "x-postie-callers": [
+          "person",
+          "user_key",
+          "service_key"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactCardsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: A parameter or the request body is missing, malformed or not supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`: No credential was sent, or the credential is invalid, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: The credential is valid but its permissions or policy do not allow this request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: The resource does not exist or this credential cannot see it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: Too many requests. Wait for the number of seconds in Retry-After, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`maintenance`: Postie is in short planned maintenance. Retry after Retry-After seconds. `unavailable`: A service Postie depends on did not answer in time. Retry with backoff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/mail/mailboxes/{mailboxId}/contacts/{contactId}/update": {
+      "post": {
+        "operationId": "updateContact",
+        "summary": "Change a saved contact.",
+        "description": "Send the `revision` you read. If the contact has changed since, nothing is saved and the answer is `conflict`: read it again and reapply the edit. Fields left out stay as they are.",
+        "tags": [
+          "Contacts"
+        ],
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mailboxId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contactId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateContactRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-postie-permission": "contacts:write",
+        "x-postie-callers": [
+          "person",
+          "user_key",
+          "service_key"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: A parameter or the request body is missing, malformed or not supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`: No credential was sent, or the credential is invalid, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: The credential is valid but its permissions or policy do not allow this request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: The resource does not exist or this credential cannot see it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: The request conflicts with the resource's current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: Too many requests. Wait for the number of seconds in Retry-After, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`maintenance`: Postie is in short planned maintenance. Retry after Retry-After seconds. `unavailable`: A service Postie depends on did not answer in time. Retry with backoff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/mail/mailboxes/{mailboxId}/contacts/{contactId}/delete": {
+      "post": {
+        "operationId": "deleteContact",
+        "summary": "Delete a saved contact.",
+        "description": "Cannot be undone. In a shared mailbox it needs the manager role. With `revision`, a contact that has changed since is kept and the answer is `conflict`.",
+        "tags": [
+          "Contacts"
+        ],
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mailboxId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contactId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteContactRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-postie-permission": "contacts:write",
+        "x-postie-callers": [
+          "person",
+          "user_key",
+          "service_key"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteContactResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: A parameter or the request body is missing, malformed or not supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`: No credential was sent, or the credential is invalid, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: The credential is valid but its permissions or policy do not allow this request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: The resource does not exist or this credential cannot see it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: The request conflicts with the resource's current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: Too many requests. Wait for the number of seconds in Retry-After, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`maintenance`: Postie is in short planned maintenance. Retry after Retry-After seconds. `unavailable`: A service Postie depends on did not answer in time. Retry with backoff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/calendars": {
+      "get": {
+        "operationId": "listCalendars",
+        "summary": "List every calendar the person can see.",
+        "description": "Their own, those shared with them, and their groups' calendars. `syncToken` changes whenever something in the calendar does, so comparing it is a cheap check for sync tools.",
+        "tags": [
+          "Calendar"
+        ],
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-postie-permission": "calendar:read",
+        "x-postie-callers": [
+          "person",
+          "user_key"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: A parameter or the request body is missing, malformed or not supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`: No credential was sent, or the credential is invalid, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: The credential is valid but its permissions or policy do not allow this request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: The resource does not exist or this credential cannot see it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: Too many requests. Wait for the number of seconds in Retry-After, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`maintenance`: Postie is in short planned maintenance. Retry after Retry-After seconds. `unavailable`: A service Postie depends on did not answer in time. Retry with backoff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/calendar-events": {
+      "get": {
+        "operationId": "listCalendarEvents",
+        "summary": "List what is on between two dates.",
+        "description": "One entry for each date of a repeating event. Dates are in each event's own time zone. Invitations the person has not answered are included when Postie shows them.",
+        "tags": [
+          "Calendar"
+        ],
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "First date, such as `2026-03-30`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "The date after the last, up to 100 days later.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "calendarId",
+            "in": "query",
+            "required": false,
+            "description": "Only this calendar.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-postie-permission": "calendar:read",
+        "x-postie-callers": [
+          "person",
+          "user_key"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarEventsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: A parameter or the request body is missing, malformed or not supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`: No credential was sent, or the credential is invalid, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: The credential is valid but its permissions or policy do not allow this request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: The resource does not exist or this credential cannot see it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: Too many requests. Wait for the number of seconds in Retry-After, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`maintenance`: Postie is in short planned maintenance. Retry after Retry-After seconds. `unavailable`: A service Postie depends on did not answer in time. Retry with backoff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createCalendarEvent",
+        "summary": "Add an event to a calendar.",
+        "description": "Guests are emailed an invitation ten seconds later. Needs a calendar with `canEdit`, and `canInvite` to have guests.",
+        "tags": [
+          "Calendar"
+        ],
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCalendarEventRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-postie-permission": "calendar:write",
+        "x-postie-callers": [
+          "person",
+          "user_key"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarEventResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: A parameter or the request body is missing, malformed or not supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`: No credential was sent, or the credential is invalid, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: The credential is valid but its permissions or policy do not allow this request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: The resource does not exist or this credential cannot see it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: The request conflicts with the resource's current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: Too many requests. Wait for the number of seconds in Retry-After, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`maintenance`: Postie is in short planned maintenance. Retry after Retry-After seconds. `unavailable`: A service Postie depends on did not answer in time. Retry with backoff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/calendar-events/{eventId}": {
+      "get": {
+        "operationId": "getCalendarEvent",
+        "summary": "Read one event.",
+        "description": "For a repeating event, `originalStart` says which date. Without it, the first.",
+        "tags": [
+          "Calendar"
+        ],
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "originalStart",
+            "in": "query",
+            "required": false,
+            "description": "`originalStart` from `listCalendarEvents`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-postie-permission": "calendar:read",
+        "x-postie-callers": [
+          "person",
+          "user_key"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarEventResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: A parameter or the request body is missing, malformed or not supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`: No credential was sent, or the credential is invalid, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: The credential is valid but its permissions or policy do not allow this request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: The resource does not exist or this credential cannot see it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: Too many requests. Wait for the number of seconds in Retry-After, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`maintenance`: Postie is in short planned maintenance. Retry after Retry-After seconds. `unavailable`: A service Postie depends on did not answer in time. Retry with backoff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/calendar-events/{eventId}/update": {
+      "post": {
+        "operationId": "updateCalendarEvent",
+        "summary": "Change an event, or some dates of a repeating one.",
+        "description": "Send the `revision` you read. If the event has changed since, nothing is saved and the answer is `conflict`. Guests are emailed about the change. Events someone else organised cannot be changed. Changing this and later dates makes a new event, which is the one returned.",
+        "tags": [
+          "Calendar"
+        ],
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCalendarEventRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-postie-permission": "calendar:write",
+        "x-postie-callers": [
+          "person",
+          "user_key"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarEventResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: A parameter or the request body is missing, malformed or not supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`: No credential was sent, or the credential is invalid, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: The credential is valid but its permissions or policy do not allow this request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: The resource does not exist or this credential cannot see it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: The request conflicts with the resource's current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: Too many requests. Wait for the number of seconds in Retry-After, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`maintenance`: Postie is in short planned maintenance. Retry after Retry-After seconds. `unavailable`: A service Postie depends on did not answer in time. Retry with backoff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/calendar-events/{eventId}/delete": {
+      "post": {
+        "operationId": "deleteCalendarEvent",
+        "summary": "Delete an event, or some dates of a repeating one.",
+        "description": "Guests are emailed that it is cancelled. On an invitation from someone else, this answers No.",
+        "tags": [
+          "Calendar"
+        ],
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteCalendarEventRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-postie-permission": "calendar:write",
+        "x-postie-callers": [
+          "person",
+          "user_key"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteCalendarEventResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: A parameter or the request body is missing, malformed or not supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`: No credential was sent, or the credential is invalid, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: The credential is valid but its permissions or policy do not allow this request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: The resource does not exist or this credential cannot see it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: The request conflicts with the resource's current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: Too many requests. Wait for the number of seconds in Retry-After, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`maintenance`: Postie is in short planned maintenance. Retry after Retry-After seconds. `unavailable`: A service Postie depends on did not answer in time. Retry with backoff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/calendars/{calendarId}/changes": {
+      "get": {
+        "operationId": "listCalendarChanges",
+        "summary": "List events added, changed or deleted since a sync token.",
+        "description": "For calendar apps and sync tools. Without `syncToken` it lists every event. While `more` is true, call again with the returned `syncToken`; changes made after the first page wait for the next round. A `conflict` error means the token is too old or from another calendar: start again without one and replace your copy.",
+        "tags": [
+          "Calendar"
+        ],
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "calendarId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "syncToken",
+            "in": "query",
+            "required": false,
+            "description": "The `syncToken` from the last answer.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "detail",
+            "in": "query",
+            "required": false,
+            "description": "`full` (default) or `versions`, which leaves `text` null.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1 to 200, or to 1000 with `detail=versions`. Default 200.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Only events that end after this time, in Unix milliseconds. Repeat it for each page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Only events that start before this time, in Unix milliseconds. Repeat it for each page.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-postie-permission": "calendar:read",
+        "x-postie-callers": [
+          "person",
+          "user_key"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarChangesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: A parameter or the request body is missing, malformed or not supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`: No credential was sent, or the credential is invalid, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: The credential is valid but its permissions or policy do not allow this request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: The resource does not exist or this credential cannot see it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: The request conflicts with the resource's current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: Too many requests. Wait for the number of seconds in Retry-After, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`maintenance`: Postie is in short planned maintenance. Retry after Retry-After seconds. `unavailable`: A service Postie depends on did not answer in time. Retry with backoff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/calendars/{calendarId}/files/batch": {
+      "post": {
+        "operationId": "getCalendarFiles",
+        "summary": "Read up to 200 events at once as iCalendar files.",
+        "description": "For calendar apps and sync tools. A file holds everything the app that saved it put there, such as its alerts.",
+        "tags": [
+          "Calendar"
+        ],
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "calendarId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalendarFilesRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-postie-permission": "calendar:read",
+        "x-postie-callers": [
+          "person",
+          "user_key"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarFilesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: A parameter or the request body is missing, malformed or not supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`: No credential was sent, or the credential is invalid, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: The credential is valid but its permissions or policy do not allow this request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: The resource does not exist or this credential cannot see it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: Too many requests. Wait for the number of seconds in Retry-After, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`maintenance`: Postie is in short planned maintenance. Retry after Retry-After seconds. `unavailable`: A service Postie depends on did not answer in time. Retry with backoff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/calendars/{calendarId}/files/save": {
+      "post": {
+        "operationId": "saveCalendarFile",
+        "summary": "Save an event from an iCalendar file.",
+        "description": "For calendar apps and sync tools. Postie emails the guests, as for any other save. On an invitation from someone else, only this person's answer is saved and sent. `conflict` means the event has changed since `version`, or another event has the same name or UID.",
+        "tags": [
+          "Calendar"
+        ],
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "calendarId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCalendarFileRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-postie-permission": "calendar:write",
+        "x-postie-callers": [
+          "person",
+          "user_key"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveCalendarFileResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: A parameter or the request body is missing, malformed or not supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`: No credential was sent, or the credential is invalid, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: The credential is valid but its permissions or policy do not allow this request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: The resource does not exist or this credential cannot see it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: The request conflicts with the resource's current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: Too many requests. Wait for the number of seconds in Retry-After, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`maintenance`: Postie is in short planned maintenance. Retry after Retry-After seconds. `unavailable`: A service Postie depends on did not answer in time. Retry with backoff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspaces/{workspaceId}/calendars/{calendarId}/files/delete": {
+      "post": {
+        "operationId": "deleteCalendarFile",
+        "summary": "Delete an event by its file name.",
+        "description": "For calendar apps and sync tools. Does the same as `deleteCalendarEvent` for every date.",
+        "tags": [
+          "Calendar"
+        ],
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "calendarId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteCalendarFileRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-postie-permission": "calendar:write",
+        "x-postie-callers": [
+          "person",
+          "user_key"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteCalendarEventResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: A parameter or the request body is missing, malformed or not supported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthenticated`: No credential was sent, or the credential is invalid, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: The credential is valid but its permissions or policy do not allow this request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: The resource does not exist or this credential cannot see it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`conflict`: The request conflicts with the resource's current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: Too many requests. Wait for the number of seconds in Retry-After, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`maintenance`: Postie is in short planned maintenance. Retry after Retry-After seconds. `unavailable`: A service Postie depends on did not answer in time. Retry with backoff.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/workspaces/{workspaceId}/dispatch/spaces": {
       "get": {
         "operationId": "listDispatchSpaces",
@@ -5937,6 +8376,1623 @@
   },
   "components": {
     "schemas": {
+      "Calendar": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string",
+            "description": "One of teal, blue, purple, green, amber, red, pink, grey, as this person sees it."
+          },
+          "isDefault": {
+            "type": "boolean",
+            "description": "The first calendar of its mailbox."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "own",
+              "shared",
+              "group",
+              "link"
+            ],
+            "description": "`own`: in the person's own mailbox. `shared`: a shared inbox's, or shared by a colleague. `group`: a group's. `link`: filled from a web link, so nobody can change it."
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canInvite": {
+            "type": "boolean",
+            "description": "Whether events here can have guests."
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The addresses its invitations come from, the main one first. Empty when events here cannot have guests."
+          },
+          "syncToken": {
+            "nullable": true,
+            "description": "The calendar's current position. It is unchanged for as long as no event changes. Null for `link` calendars, which cannot be synced.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "color",
+          "isDefault",
+          "source",
+          "canEdit",
+          "canInvite",
+          "addresses",
+          "syncToken"
+        ],
+        "additionalProperties": false
+      },
+      "CalendarsResponse": {
+        "description": "Every calendar this person sees, their own first.",
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Calendar"
+            }
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "requestId"
+        ],
+        "additionalProperties": false
+      },
+      "CalendarEventItem": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string"
+          },
+          "calendarId": {
+            "type": "string"
+          },
+          "originalStart": {
+            "nullable": true,
+            "description": "Which date of a repeating event this is. Null when it does not repeat.",
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991,
+            "description": "Goes up each time the event itself is saved."
+          },
+          "title": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "videoLink": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "allDay": {
+            "type": "boolean"
+          },
+          "start": {
+            "type": "string",
+            "description": "`2026-03-30T09:30` in `timeZone`, or the first day of an all-day event."
+          },
+          "end": {
+            "type": "string",
+            "description": "As `start`. For an all-day event, its last day."
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "Such as `Europe/London`. Empty for an all-day event."
+          },
+          "busy": {
+            "type": "boolean"
+          },
+          "private": {
+            "type": "boolean",
+            "description": "Colleagues finding a time see only that it is taken."
+          },
+          "startsAt": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "endsAt": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "organizer": {
+            "nullable": true,
+            "description": "Null when nobody is invited.",
+            "type": "object",
+            "properties": {
+              "email": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "email",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "guests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "email": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "answer": {
+                  "type": "string",
+                  "enum": [
+                    "waiting",
+                    "yes",
+                    "maybe",
+                    "no"
+                  ]
+                }
+              },
+              "required": [
+                "email",
+                "name",
+                "answer"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "invitedAs": {
+            "nullable": true,
+            "description": "Set on an invitation from someone else: the address it came to.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "eventId",
+          "calendarId",
+          "originalStart",
+          "revision",
+          "title",
+          "location",
+          "videoLink",
+          "notes",
+          "allDay",
+          "start",
+          "end",
+          "timeZone",
+          "busy",
+          "private",
+          "startsAt",
+          "endsAt",
+          "organizer",
+          "guests",
+          "invitedAs"
+        ],
+        "additionalProperties": false
+      },
+      "CalendarEventsResponse": {
+        "description": "What is on, soonest first.",
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalendarEventItem"
+            }
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "requestId"
+        ],
+        "additionalProperties": false
+      },
+      "CalendarEvent": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string"
+          },
+          "calendarId": {
+            "type": "string"
+          },
+          "originalStart": {
+            "nullable": true,
+            "description": "Which date of a repeating event this is. Null when it does not repeat.",
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991,
+            "description": "Goes up each time the event itself is saved."
+          },
+          "title": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "videoLink": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "allDay": {
+            "type": "boolean"
+          },
+          "start": {
+            "type": "string",
+            "description": "`2026-03-30T09:30` in `timeZone`, or the first day of an all-day event."
+          },
+          "end": {
+            "type": "string",
+            "description": "As `start`. For an all-day event, its last day."
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "Such as `Europe/London`. Empty for an all-day event."
+          },
+          "busy": {
+            "type": "boolean"
+          },
+          "private": {
+            "type": "boolean",
+            "description": "Colleagues finding a time see only that it is taken."
+          },
+          "startsAt": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "endsAt": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "organizer": {
+            "nullable": true,
+            "description": "Null when nobody is invited.",
+            "type": "object",
+            "properties": {
+              "email": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "email",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "guests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "email": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "answer": {
+                  "type": "string",
+                  "enum": [
+                    "waiting",
+                    "yes",
+                    "maybe",
+                    "no"
+                  ]
+                }
+              },
+              "required": [
+                "email",
+                "name",
+                "answer"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "invitedAs": {
+            "nullable": true,
+            "description": "Set on an invitation from someone else: the address it came to.",
+            "type": "string"
+          },
+          "repeat": {
+            "nullable": true,
+            "description": "How it repeats, as an iCalendar RRULE such as `FREQ=WEEKLY;BYDAY=MO`. Null when it does not.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "eventId",
+          "calendarId",
+          "originalStart",
+          "revision",
+          "title",
+          "location",
+          "videoLink",
+          "notes",
+          "allDay",
+          "start",
+          "end",
+          "timeZone",
+          "busy",
+          "private",
+          "startsAt",
+          "endsAt",
+          "organizer",
+          "guests",
+          "invitedAs",
+          "repeat"
+        ],
+        "additionalProperties": false
+      },
+      "CalendarEventResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CalendarEvent"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "requestId"
+        ],
+        "additionalProperties": false
+      },
+      "CreateCalendarEventRequest": {
+        "description": "A timed event needs a `timeZone`.",
+        "type": "object",
+        "properties": {
+          "calendarId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "videoLink": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "allDay": {
+            "type": "boolean"
+          },
+          "start": {
+            "type": "string",
+            "maxLength": 16,
+            "description": "`2026-03-30T09:30` in `timeZone`, or the first day of an all-day event."
+          },
+          "end": {
+            "type": "string",
+            "maxLength": 16,
+            "description": "As `start`. For an all-day event, its last day."
+          },
+          "timeZone": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "busy": {
+            "type": "boolean"
+          },
+          "private": {
+            "type": "boolean"
+          },
+          "repeat": {
+            "nullable": true,
+            "description": "How it repeats, as an iCalendar RRULE such as `FREQ=WEEKLY;BYDAY=MO`. Null when it does not.",
+            "type": "string",
+            "maxLength": 500
+          },
+          "guests": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "email": {
+                  "type": "string",
+                  "maxLength": 254
+                },
+                "name": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "email",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Everyone invited. Postie emails them ten seconds after the save."
+          }
+        },
+        "required": [
+          "calendarId",
+          "start",
+          "end"
+        ],
+        "additionalProperties": false
+      },
+      "UpdateCalendarEventRequest": {
+        "description": "Fields left out stay as they are on that date. `guests` replaces the whole list.",
+        "type": "object",
+        "properties": {
+          "calendarId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "videoLink": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "allDay": {
+            "type": "boolean"
+          },
+          "start": {
+            "type": "string",
+            "maxLength": 16,
+            "description": "`2026-03-30T09:30` in `timeZone`, or the first day of an all-day event."
+          },
+          "end": {
+            "type": "string",
+            "maxLength": 16,
+            "description": "As `start`. For an all-day event, its last day."
+          },
+          "timeZone": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "busy": {
+            "type": "boolean"
+          },
+          "private": {
+            "type": "boolean"
+          },
+          "repeat": {
+            "nullable": true,
+            "description": "How it repeats, as an iCalendar RRULE such as `FREQ=WEEKLY;BYDAY=MO`. Null when it does not.",
+            "type": "string",
+            "maxLength": 500
+          },
+          "guests": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "email": {
+                  "type": "string",
+                  "maxLength": 254
+                },
+                "name": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "email",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Everyone invited. Postie emails them ten seconds after the save."
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991,
+            "description": "The `revision` this change is based on."
+          },
+          "originalStart": {
+            "description": "Which date of a repeating event the change is made on.",
+            "nullable": true,
+            "type": "string",
+            "maxLength": 16
+          },
+          "scope": {
+            "description": "Which dates of a repeating event: this one, this and later ones, or all (default).",
+            "type": "string",
+            "enum": [
+              "this",
+              "following",
+              "all"
+            ]
+          },
+          "dropChanges": {
+            "description": "Agrees to lose dates changed on their own that the new pattern no longer has.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "additionalProperties": false
+      },
+      "DeleteCalendarEventRequest": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991,
+            "description": "The `revision` this change is based on."
+          },
+          "originalStart": {
+            "description": "Which date of a repeating event the change is made on.",
+            "nullable": true,
+            "type": "string",
+            "maxLength": 16
+          },
+          "scope": {
+            "description": "Which dates of a repeating event: this one, this and later ones, or all (default).",
+            "type": "string",
+            "enum": [
+              "this",
+              "following",
+              "all"
+            ]
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "additionalProperties": false
+      },
+      "DeleteCalendarEventResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "deleted": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              }
+            },
+            "required": [
+              "deleted"
+            ],
+            "additionalProperties": false
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "requestId"
+        ],
+        "additionalProperties": false
+      },
+      "CalendarFile": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string",
+            "description": "What the calendar app that saved it called it, or the event's ID and `.ics`."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Goes up with every change to the event, guests' answers included. Only for syncing files; edits use `revision`."
+          },
+          "updatedAt": {
+            "nullable": true,
+            "description": "Null when deleted.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "deleted": {
+            "type": "boolean"
+          },
+          "text": {
+            "nullable": true,
+            "description": "The event as an iCalendar file. Null when deleted, or when `detail` is `versions`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "eventId",
+          "fileName",
+          "version",
+          "updatedAt",
+          "deleted",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "CalendarChangesResponse": {
+        "description": "Each changed event once, oldest change first.",
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "changes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CalendarFile"
+                }
+              },
+              "syncToken": {
+                "type": "string",
+                "description": "Where this answer got to. Opaque; pass it back as `syncToken`."
+              },
+              "more": {
+                "type": "boolean",
+                "description": "True: ask again with this `syncToken` now. False: up to date."
+              }
+            },
+            "required": [
+              "changes",
+              "syncToken",
+              "more"
+            ],
+            "additionalProperties": false
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "requestId"
+        ],
+        "additionalProperties": false
+      },
+      "CalendarFilesRequest": {
+        "description": "Up to 200 events to read at once, by file name.",
+        "type": "object",
+        "properties": {
+          "fileNames": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[^/\\p{Cc}]+$"
+            }
+          },
+          "detail": {
+            "default": "full",
+            "description": "`versions` leaves `text` null.",
+            "type": "string",
+            "enum": [
+              "full",
+              "versions"
+            ]
+          }
+        },
+        "required": [
+          "fileNames",
+          "detail"
+        ],
+        "additionalProperties": false
+      },
+      "CalendarFilesResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "files": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CalendarFile"
+                }
+              },
+              "rest": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "File names that did not fit in this answer. Ask for them again. A name in neither list is not in the calendar."
+              }
+            },
+            "required": [
+              "files",
+              "rest"
+            ],
+            "additionalProperties": false
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "requestId"
+        ],
+        "additionalProperties": false
+      },
+      "SaveCalendarFileRequest": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "pattern": "^[^/\\p{Cc}]+$"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 524288,
+            "description": "One event, or one repeating event with its changed dates, as an iCalendar file."
+          },
+          "version": {
+            "default": null,
+            "description": "The `version` this edit is based on. Null for a new event.",
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "fileName",
+          "text",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "SaveCalendarFileResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "eventId": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Goes up with every change to the event, guests' answers included. Only for syncing files; edits use `revision`."
+              },
+              "updatedAt": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "created": {
+                "type": "boolean"
+              },
+              "exact": {
+                "type": "boolean",
+                "description": "Whether Postie will return this very file. When false, read it again."
+              }
+            },
+            "required": [
+              "eventId",
+              "version",
+              "updatedAt",
+              "created",
+              "exact"
+            ],
+            "additionalProperties": false
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "requestId"
+        ],
+        "additionalProperties": false
+      },
+      "DeleteCalendarFileRequest": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "pattern": "^[^/\\p{Cc}]+$"
+          },
+          "version": {
+            "default": null,
+            "description": "Delete only if the event still has this `version`.",
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "fileName",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "Contact": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "fileName": {
+            "nullable": true,
+            "description": "What the contacts app that saved it called its card. Null for a contact no app has saved.",
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Goes up each time the contact is saved."
+          },
+          "updatedAt": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "name": {
+            "type": "string",
+            "description": "The full name. Empty for a contact with only a company, email or phone."
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "company": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "emails": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "email": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "email",
+                "label"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The default address first."
+          },
+          "phones": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "number": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "number",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "customFields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "fileName",
+          "revision",
+          "updatedAt",
+          "name",
+          "firstName",
+          "lastName",
+          "company",
+          "notes",
+          "tags",
+          "emails",
+          "phones",
+          "customFields"
+        ],
+        "additionalProperties": false
+      },
+      "ContactsResponse": {
+        "description": "Saved contacts, by name.",
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Contact"
+            }
+          },
+          "nextCursor": {
+            "nullable": true,
+            "description": "Pass as `cursor` for the next page. Null on the last page.",
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "nextCursor",
+          "requestId"
+        ],
+        "additionalProperties": false
+      },
+      "ContactResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Contact"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "requestId"
+        ],
+        "additionalProperties": false
+      },
+      "ContactBatchRequest": {
+        "description": "Up to 200 contact ids to read at once.",
+        "type": "object",
+        "properties": {
+          "contactIds": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "fileNames": {
+            "description": "Also find contacts by the name a contacts app gave their card.",
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[^/\\p{Cc}]+$"
+            }
+          }
+        },
+        "required": [
+          "contactIds"
+        ],
+        "additionalProperties": false
+      },
+      "ContactCardsRequest": {
+        "type": "object",
+        "properties": {
+          "contactIds": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        },
+        "required": [
+          "contactIds"
+        ],
+        "additionalProperties": false
+      },
+      "ContactCardsResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "contactId": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "The contact revision this card was saved as. The contact has a higher one if it was edited in Postie since."
+                },
+                "text": {
+                  "type": "string",
+                  "description": "The vCard, exactly as the app sent it."
+                }
+              },
+              "required": [
+                "contactId",
+                "revision",
+                "text"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Contacts no app has saved are left out. Large answers stop early: ask again for the rest until an answer is empty."
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "requestId"
+        ],
+        "additionalProperties": false
+      },
+      "CreateContactRequest": {
+        "description": "Needs at least a name, company, email or phone.",
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "lastName": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "company": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "tags": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            }
+          },
+          "emails": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "email": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 320
+                },
+                "label": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 40
+                }
+              },
+              "required": [
+                "email",
+                "label"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The default address first."
+          },
+          "phones": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "number": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "label": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 40
+                }
+              },
+              "required": [
+                "number",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "customFields": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                "value": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "card": {
+            "type": "object",
+            "properties": {
+              "uid": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "description": "The card's UID."
+              },
+              "fileName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255,
+                "pattern": "^[^/\\p{Cc}]+$"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 524288,
+                "description": "The vCard as the app sent it. Postie keeps it but does not read it."
+              }
+            },
+            "required": [
+              "uid",
+              "fileName",
+              "text"
+            ],
+            "additionalProperties": false,
+            "description": "For contacts apps: the original card, kept so details Postie does not show are not lost."
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateContactRequest": {
+        "description": "Fields left out stay as they are. A list replaces the whole list.",
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "lastName": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "company": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "tags": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            }
+          },
+          "emails": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "email": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 320
+                },
+                "label": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 40
+                }
+              },
+              "required": [
+                "email",
+                "label"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The default address first."
+          },
+          "phones": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "number": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "label": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 40
+                }
+              },
+              "required": [
+                "number",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "customFields": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                "value": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "card": {
+            "type": "object",
+            "properties": {
+              "uid": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "description": "The card's UID."
+              },
+              "fileName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255,
+                "pattern": "^[^/\\p{Cc}]+$"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 524288,
+                "description": "The vCard as the app sent it. Postie keeps it but does not read it."
+              }
+            },
+            "required": [
+              "uid",
+              "fileName",
+              "text"
+            ],
+            "additionalProperties": false,
+            "description": "For contacts apps: the original card, kept so details Postie does not show are not lost."
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The `revision` this edit is based on."
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "additionalProperties": false
+      },
+      "DeleteContactRequest": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "description": "Delete only if the contact still has this `revision`.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "additionalProperties": false
+      },
+      "DeleteContactResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "deleted": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              }
+            },
+            "required": [
+              "deleted"
+            ],
+            "additionalProperties": false
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "requestId"
+        ],
+        "additionalProperties": false
+      },
+      "ContactBatchResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Contact"
+            },
+            "description": "The contacts that exist, in no set order. An id with no entry is not in this mailbox."
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "requestId"
+        ],
+        "additionalProperties": false
+      },
+      "ContactBookResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "mailboxId": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "description": "The mailbox's name."
+              },
+              "syncToken": {
+                "type": "string",
+                "description": "The book's current position. It is unchanged for as long as no contact changes."
+              }
+            },
+            "required": [
+              "mailboxId",
+              "name",
+              "syncToken"
+            ],
+            "additionalProperties": false
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "requestId"
+        ],
+        "additionalProperties": false
+      },
+      "ContactChange": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "fileName": {
+            "nullable": true,
+            "description": "What the contacts app that saved it called its card. Null for a contact no app has saved.",
+            "type": "string"
+          },
+          "deleted": {
+            "type": "boolean"
+          },
+          "revision": {
+            "nullable": true,
+            "description": "Null when deleted.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "updatedAt": {
+            "nullable": true,
+            "description": "Null when deleted.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "contact": {
+            "nullable": true,
+            "description": "Null when deleted, or when `detail` is `versions`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Contact"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "fileName",
+          "deleted",
+          "revision",
+          "updatedAt",
+          "contact"
+        ],
+        "additionalProperties": false
+      },
+      "ContactChangesResponse": {
+        "description": "Each changed contact once, oldest change first.",
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "changes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ContactChange"
+                }
+              },
+              "syncToken": {
+                "type": "string",
+                "description": "Where this answer got to. Opaque; pass it back as `syncToken`."
+              },
+              "more": {
+                "type": "boolean",
+                "description": "True: ask again with this `syncToken` now. False: up to date."
+              }
+            },
+            "required": [
+              "changes",
+              "syncToken",
+              "more"
+            ],
+            "additionalProperties": false
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "data",
+          "requestId"
+        ],
+        "additionalProperties": false
+      },
       "DispatchSpace": {
         "type": "object",
         "properties": {
@@ -7394,6 +11450,10 @@
                     "mail:read",
                     "mail:write",
                     "mail:send",
+                    "contacts:read",
+                    "contacts:write",
+                    "calendar:read",
+                    "calendar:write",
                     "dispatch:read",
                     "dispatch:add",
                     "dispatch:remove",
@@ -7567,7 +11627,7 @@
           },
           "unreadCount": {
             "nullable": true,
-            "description": "Unread messages in the inbox, for this person. Null for a workspace key, which has no read state.",
+            "description": "Unread messages in the inbox, for this person. Null for a workspace key, which has no read state, and for a credential without `mail:read`.",
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
@@ -8191,6 +12251,10 @@
                 "mail:read",
                 "mail:write",
                 "mail:send",
+                "contacts:read",
+                "contacts:write",
+                "calendar:read",
+                "calendar:write",
                 "dispatch:read",
                 "dispatch:add",
                 "dispatch:remove",

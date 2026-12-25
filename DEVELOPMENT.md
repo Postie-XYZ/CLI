@@ -53,7 +53,9 @@ npm run dev -- --help
 
 ## Updating the API contract
 
-When `contracts/openapi.v1.json` changes, regenerate the client contract metadata and re-run checks:
+`contracts/openapi.v1.json` is a copy of the published `/v1` specification. Keep production as its only entry under `servers`, because this repository is public.
+
+When it changes, regenerate the client contract metadata and re-run checks:
 
 ```bash
 npm run contract:generate

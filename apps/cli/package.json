@@ -1,6 +1,6 @@
 {
   "name": "postie-cli",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "type": "module",
   "description": "Command-line interface for Postie Mail and Dispatch.",
   "license": "Apache-2.0",

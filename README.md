@@ -1,6 +1,6 @@
 # Postie CLI
 
-Command-line interface (`postie`) for the Postie `/v1` API (Mail and Dispatch).
+Command-line interface (`postie`) for the Postie `/v1` API (Mail, contacts, calendars and Dispatch).
 
 ## Install
 
