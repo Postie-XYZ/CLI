@@ -8,8 +8,8 @@ import type { ResolvedAuth } from '@postie-internal/client/profiles'
 import { CliError, EXIT_CODES, invalidInput } from '@postie-internal/cli-common/errors'
 import { writeSuccess, type CliIo, type OutputMode } from '@postie-internal/cli-common/output'
 import { quote, clean } from '@postie-internal/cli-common/terminal'
-import { CALENDAR_COMMANDS, runCalendarCommand } from './calendars.ts'
-import { CONTACT_COMMANDS, runContactCommand } from './contacts.ts'
+import { CALENDAR_COMMANDS, CALENDAR_MULTI_OPERATION_COMMANDS, runCalendarCommand } from './calendars.ts'
+import { CONTACT_COMMANDS, CONTACT_MULTI_OPERATION_COMMANDS, runContactCommand } from './contacts.ts'
 import { define, type CommandSpec } from './definition.ts'
 import { Blocked, previewSend } from './preview.ts'
 import type { ListReader } from './lists.ts'
@@ -17,7 +17,7 @@ import { flagAll, flagInt, flagOne, requireFlag, requirePositional, type ParsedA
 import { startOfDay } from './dates.ts'
 
 /** `mail send` also runs the outgoing-rules preview for --dry-run. */
-export const MAIL_MULTI_OPERATION_COMMANDS: readonly string[] = ['mail send']
+export const MAIL_MULTI_OPERATION_COMMANDS: readonly string[] = ['mail send', ...CONTACT_MULTI_OPERATION_COMMANDS, ...CALENDAR_MULTI_OPERATION_COMMANDS]
 
 export const MAIL_COMMANDS = {
   getMailCapabilities: define({ command: 'mail capabilities', operationId: 'getMailCapabilities', summary: 'Show what this credential can read, write and send.' }),
