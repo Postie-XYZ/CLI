@@ -1,6 +1,6 @@
 # Postie CLI
 
-Use `postie` in your terminal to read and send Mail, see your contacts and calendars, and manage Dispatch files. You can preview a send, upload or share link before committing to it.
+Use `postie` in your terminal to read and send Mail, manage your contacts and calendars, and work with Dispatch files. You can preview a send, upload or share link before committing to it.
 
 [Get started](#get-started) · [Mail](#mail) · [Dispatch](#dispatch-files) · [Troubleshooting](#troubleshooting) · [Help](#help) · [Profiles](#authentication-and-profiles) · [Scripts and agents](#scripts-and-agents) · [Command reference](#command-reference)
 
@@ -83,18 +83,25 @@ These options work with `mail send` and `mail drafts save`.
 | Plain text only | Add `--plain`. |
 | Your own HTML | `--body-html` or `--body-html-file` with a path or `-`. |
 
-### Look up a contact
+### Manage contacts
 
-Each mailbox has its own saved contacts, listed by name. Contacts are read-only here.
+Each mailbox has its own saved contacts, listed by name.
 
 ```bash
 postie mail contacts list --mailbox me@example.com
 postie mail contacts get CONTACT_ID --mailbox me@example.com
+postie mail contacts save --mailbox me@example.com --first-name Ann --last-name Lee --email "ann@example.com (work)"
+postie mail contacts save --mailbox me@example.com --id CONTACT_ID --company Acme
+postie mail contacts delete CONTACT_ID --mailbox me@example.com --yes
 ```
 
-### See what is on
+- **Changing a contact:** `save` with `--id` changes only the fields you give. Pass an empty value, such as `--company ""`, to clear one.
+- **Lists:** repeat `--email`, `--phone`, `--tag` and `--custom-field` for several. When changing a contact, they replace the whole list. The first address is the default one.
+- **Shared mailboxes:** you need edit access to save a contact, and must be a manager to delete one. Deleting cannot be undone.
 
-Calendars belong to you rather than to a mailbox, so these commands do not take `--mailbox`. They cover your own calendars and those shared with you or your groups. Calendars are read-only here.
+### Manage your calendar
+
+Calendars belong to you rather than to a mailbox, so these commands do not take `--mailbox`. They cover your own calendars and those shared with you or your groups.
 
 ```bash
 postie mail calendars list
@@ -105,8 +112,41 @@ postie mail calendars events get EVENT_ID
 
 - **Dates:** `--from` and `--to` take `today`, `tomorrow`, `yesterday` or a date. Both days are included, up to 100 days in all. Without them you see the next seven days.
 - **Times** are in each event's own time zone, shown beside them.
-- **Repeating events** appear once for each date. To open one date, copy its original start: `postie mail calendars events get EVENT_ID --original-start 2026-12-07T09:30`.
-- **Access:** calendars need `postie auth login`. API keys cannot be given access to them.
+- **Access:** use `postie auth login` or a personal API key with Calendar permissions. Workspace keys cannot use calendars.
+
+Add, change or delete an event:
+
+```bash
+postie mail calendars events save --calendar CALENDAR_ID --title Lunch --start 2026-12-01T12:30 --end 2026-12-01T13:30
+postie mail calendars events save --calendar CALENDAR_ID --title Holiday --start 2026-12-24 --end 2026-12-28
+postie mail calendars events save --id EVENT_ID --start 2026-12-01T13:00
+postie mail calendars events delete EVENT_ID --yes
+```
+
+- **All-day events** have dates without times. `--end` is the last day.
+- **Time zone:** a new event uses this computer's time zone unless you pass `--time-zone Europe/London`. On a computer set to UTC, such as a server, you must pass it.
+- **Changing an event:** only the fields you give change. Moving just `--start` keeps the event's length.
+- **Guests:** add each with `--guest ann@example.com`. Postie emails guests ten seconds after you save or delete, so saving an event with guests needs `--yes`. When changing an event, `--guest` replaces the whole list.
+- **View-only calendars:** `canEdit` in `mail calendars list` shows which calendars you can change, and `canInvite` (with `--json`) which can have guests.
+- **Invitations from other people:** you cannot change them. Deleting one answers No.
+
+#### Repeating events
+
+Use `--repeat` with `daily`, `weekly`, `monthly`, `yearly`, or a rule such as `"FREQ=WEEKLY;BYDAY=MO,WE;COUNT=10"`. `--repeat none` stops it repeating.
+
+A repeating event appears in the list once for each date. To open one date, copy its original start. To change or delete a repeating event, also say which dates you mean:
+
+```bash
+postie mail calendars events get EVENT_ID --original-start 2026-12-07T09:30
+postie mail calendars events save --id EVENT_ID --original-start 2026-12-07T09:30 --scope this --title "Short call"
+postie mail calendars events delete EVENT_ID --original-start 2026-12-07T09:30 --scope this --yes
+```
+
+| `--scope` | Changes |
+| --- | --- |
+| `this` | Only that date |
+| `following` | That date and later ones |
+| `all` | Every date. `--original-start` is optional |
 
 ## Dispatch files
 
@@ -205,7 +245,7 @@ Completion uses local command definitions, never queries your account and does n
 
 | Mode | Best for | Access scope | Setup |
 | --- | --- | --- | --- |
-| **API key** | Scripts, CI, servers and scoped agents | One workspace, chosen mailboxes and permissions (Mail `Read` / `Write` / `Send`; Contacts `Read`; Dispatch `Read` / `Add` / `Remove` / `Share files`) | `POSTIE_API_TOKEN` or `postie auth import --token-stdin` |
+| **API key** | Scripts, CI, servers and scoped agents | One workspace, chosen mailboxes and permissions (Mail `Read` / `Write` / `Send`; Contacts `Read` / `Write`; Calendar `Read` / `Write` on personal keys; Dispatch `Read` / `Add` / `Remove` / `Share files`) | `POSTIE_API_TOKEN` or `postie auth import --token-stdin` |
 | **Interactive sign-in** | Your laptop or terminal | Your account across all workspaces, using your normal sign-in method | `postie auth login` |
 
 ### Credential precedence

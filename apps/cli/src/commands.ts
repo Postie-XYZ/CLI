@@ -46,9 +46,6 @@ export const OPERATIONS_WITHOUT_COMMAND = [
   // For apps that keep their own copy of a contact book or calendar.
   'getContactBatch', 'getContactCards', 'getContactBook', 'listContactChanges',
   'listCalendarChanges', 'getCalendarFiles', 'saveCalendarFile', 'deleteCalendarFile',
-  // Contacts and calendars are read-only in this CLI.
-  'createContact', 'updateContact', 'deleteContact',
-  'createCalendarEvent', 'updateCalendarEvent', 'deleteCalendarEvent',
 ] as const satisfies readonly ApiOperationId[]
 
 /**

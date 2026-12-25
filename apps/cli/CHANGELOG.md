@@ -4,11 +4,13 @@ What changed in each version of `postie`, newest first. The [README](README.md) 
 
 ## 1.1.0
 
-See your contacts and calendars from the terminal.
+Manage your contacts and calendars from the terminal.
 
 - New `postie mail contacts list` and `postie mail contacts get` show the contacts saved in a mailbox.
 - New `postie mail calendars list` shows your calendars, and those shared with you or your groups.
 - New `postie mail calendars events list` shows what is on between two dates (the next seven days by default), and `postie mail calendars events get` shows one event.
+- New `postie mail contacts save` and `postie mail contacts delete` create, change and delete contacts.
+- New `postie mail calendars events save` and `postie mail calendars events delete` create, change and delete events, for one date of a repeating event, that date and later ones, or all of them. Saving an event with guests emails them and needs `--yes`.
 - `postie schema` shows `null` as the CLI command of an API operation that has none.
 
 ## 1.0.3

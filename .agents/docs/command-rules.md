@@ -31,6 +31,7 @@ Use the same verb for the same job everywhere:
 | `create` | Make a new item |
 | `save` | Create or update an item in one step |
 | `add` / `remove` | Attach or detach something from a parent item |
+| `delete` | Remove an item for good. Needs `--yes` |
 | `cancel` | Stop something that has not finished |
 | `undo` | Reverse an action that has finished |
 

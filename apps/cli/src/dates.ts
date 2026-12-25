@@ -11,13 +11,18 @@ function addDays(date: string, days: number): string {
   return day.toISOString().slice(0, 10)
 }
 
+/** A real date written as 2026-12-01. */
+export function isDate(text: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(text) && Number.isFinite(Date.parse(text)) && addDays(text, 0) === text
+}
+
 function dateOf(value: string, flagName: string, now: number): string {
   const word = value.trim().toLowerCase()
   if (Object.hasOwn(DAY_WORDS, word)) {
     const today = new Date(now)
     return addDays(`${pad(today.getFullYear(), 4)}-${pad(today.getMonth() + 1, 2)}-${pad(today.getDate(), 2)}`, DAY_WORDS[word])
   }
-  if (/^\d{4}-\d{2}-\d{2}$/.test(word) && Number.isFinite(Date.parse(word)) && addDays(word, 0) === word) return word
+  if (isDate(word)) return word
   throw invalidInput(`--${flagName} must be today, tomorrow, yesterday or a date such as 2026-12-01 (got "${value}").`)
 }
 
