@@ -87,7 +87,7 @@ const options: Record<string, string> = {
   days: 'Days until the link expires (default 14)',
   'password-stdin': 'Read the link password from stdin for password access',
   calendar: 'Only events in this calendar (ID from "postie mail calendars list")',
-  'original-start': 'Which date of a repeating event, as originalStart in the events list. Without it, the first date',
+  'original-start': 'Which date of a repeating event, as "Original start" in the events list. Without it, the first date',
   'first-name': 'First name',
   'last-name': 'Last name',
   company: 'Company',
@@ -99,14 +99,14 @@ const options: Record<string, string> = {
   title: 'Event title',
   start: 'Date and time such as 2026-12-01T09:30, or a date alone for an all-day event',
   end: 'As --start. For an all-day event, its last day',
-  'time-zone': 'Time zone such as Europe/London (default for a new event: this computer\'s, unless that is UTC)',
+  'time-zone': 'Time zone such as Europe/London (default for a new event: this computer\'s). Required if this computer is set to UTC',
   location: 'Where it is',
   'video-link': 'Link to the video call',
   busy: 'yes or no: whether it blocks your time',
   private: 'yes or no: whether colleagues see only that you are busy',
-  repeat: 'daily, weekly, monthly, yearly, none, or an RRULE such as "FREQ=WEEKLY;BYDAY=MO"',
+  repeat: 'daily, weekly, monthly, yearly or none. For other patterns, a calendar rule such as "FREQ=WEEKLY;BYDAY=MO,WE"',
   guest: 'Person to invite, such as ann@example.com or "Ann <ann@example.com>" (repeatable). They are emailed',
-  scope: 'For a repeating event: this date, this and following dates, or all dates',
+  scope: 'For a repeating event: this (only that date), following (that date and later) or all',
   'drop-changes': 'Agree to lose dates changed on their own that no longer fit the new pattern',
 }
 
@@ -121,12 +121,12 @@ const described: Record<string, Record<string, string>> = {
     id: 'Event to change. Leave out to create one',
     revision: 'Save only if the event still has this revision',
     calendar: 'Calendar to put it in (ID from "postie mail calendars list")',
-    'original-start': 'Which date of a repeating event to change, as originalStart in the events list',
+    'original-start': 'Which date of a repeating event to change, as "Original start" in the events list',
     yes: 'Confirm emailing the guests',
   },
   'mail calendars events delete': {
     revision: 'Delete only if the event still has this revision',
-    'original-start': 'Which date of a repeating event to delete, as originalStart in the events list',
+    'original-start': 'Which date of a repeating event to delete, as "Original start" in the events list',
   },
 }
 
