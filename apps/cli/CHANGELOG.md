@@ -6,12 +6,10 @@ What changed in each version of `postie`, newest first. The [README](README.md) 
 
 Manage your contacts and calendars from the terminal.
 
-- New `postie mail contacts list` and `postie mail contacts get` show the contacts saved in a mailbox.
-- New `postie mail calendars list` shows your calendars, and those shared with you or your groups.
-- New `postie mail calendars events list` shows what is on between two dates (the next seven days by default), and `postie mail calendars events get` shows one event.
-- New `postie mail contacts save` and `postie mail contacts delete` create, change and delete contacts.
-- New `postie mail calendars events save` and `postie mail calendars events delete` create, change and delete events, for one date of a repeating event, that date and later ones, or all of them. Saving an event with guests emails them and needs `--yes`.
-- `postie schema` shows `null` as the CLI command of an API operation that has none.
+- **Contacts:** list, view, add, change and delete saved contacts in a mailbox with `postie mail contacts` (`list`, `get`, `save` and `delete`). Deleting a contact needs `--yes`.
+- **Calendars:** list your calendars and shared calendars with `postie mail calendars list`.
+- **Calendar events:** list what is on between two dates (the next seven days by default), view an event, and add, change or delete events with `postie mail calendars events` (`list`, `get`, `save` and `delete`). You can change or delete one date of a repeating event, that date and later ones, or all of them. Deleting an event needs `--yes`, and saving an event with guests emails them and needs `--yes`.
+- **API schema:** `postie schema` leaves the command empty for server actions that have no CLI command.
 
 ## 1.0.3
 

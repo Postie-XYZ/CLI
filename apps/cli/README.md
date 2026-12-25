@@ -95,9 +95,9 @@ postie mail contacts save --mailbox me@example.com --id CONTACT_ID --company Acm
 postie mail contacts delete CONTACT_ID --mailbox me@example.com --yes
 ```
 
-- **Changing a contact:** `save` with `--id` changes only the fields you give. Pass an empty value, such as `--company ""`, to clear one.
-- **Lists:** repeat `--email`, `--phone`, `--tag` and `--custom-field` for several. When changing a contact, they replace the whole list. The first address is the default one.
-- **Shared mailboxes:** you need edit access to save a contact, and must be a manager to delete one. Deleting cannot be undone.
+- **Change a contact:** add `--id CONTACT_ID` to `save`. Only the details you include change; pass an empty value such as `--company ""` to clear a field. In a shared mailbox, you need edit access.
+- **Multiple addresses, numbers, tags or details:** repeat `--email`, `--phone`, `--tag` or `--custom-field` as needed. The first email address is the default. When changing a contact, any list you pass replaces the whole saved list.
+- **Delete a contact:** add `--yes` to confirm. Deleting cannot be undone. In a shared mailbox, only a manager can delete contacts.
 
 ### Manage your calendar
 
@@ -110,9 +110,9 @@ postie mail calendars events list --from 2026-12-01 --to 2026-12-31 --calendar C
 postie mail calendars events get EVENT_ID
 ```
 
-- **Dates:** `--from` and `--to` take `today`, `tomorrow`, `yesterday` or a date. Both days are included, up to 100 days in all. Without them you see the next seven days.
-- **Times** are in each event's own time zone, shown beside them.
-- **Access:** use `postie auth login` or a personal API key with Calendar permissions. Workspace keys cannot use calendars.
+- **Pick a date range:** by default you see the next seven days. To choose other dates, pass `--from` and `--to` with `today`, `tomorrow`, `yesterday` or a date such as `2026-12-01` (both days are included, up to 100 days in all).
+- **Times:** each event is shown in its own time zone.
+- **Access:** sign in with `postie auth login` or use a personal API key with Calendar permissions. Workspace keys cannot use calendars.
 
 Add, change or delete an event:
 
@@ -123,18 +123,18 @@ postie mail calendars events save --id EVENT_ID --start 2026-12-01T13:00
 postie mail calendars events delete EVENT_ID --yes
 ```
 
-- **All-day events** have dates without times. `--end` is the last day.
-- **Time zone:** a new event uses this computer's time zone unless you pass `--time-zone Europe/London`. On a computer set to UTC, such as a server, you must pass it.
-- **Changing an event:** only the fields you give change. Moving just `--start` keeps the event's length.
-- **Guests:** add each with `--guest ann@example.com`. Postie emails guests ten seconds after you save or delete, so saving an event with guests needs `--yes`. When changing an event, `--guest` replaces the whole list.
-- **View-only calendars:** `canEdit` in `mail calendars list` shows which calendars you can change, and `canInvite` (with `--json`) which can have guests.
-- **Invitations from other people:** you cannot change them. Deleting one answers No.
+- **All-day events:** leave the time off `--start` and `--end`, where `--end` is the last day of the event.
+- **Time zone:** new timed events use your computer's time zone by default. To pick another, pass `--time-zone` (for example `--time-zone Europe/London`). If your computer or server is set to UTC (Coordinated Universal Time), you must pass `--time-zone` for new timed events.
+- **Change an event:** add `--id EVENT_ID` to `save`. Only the details you include change, and moving only `--start` keeps the event's length.
+- **Invite guests:** repeat `--guest` (for example `--guest ann@example.com`). Postie emails guests ten seconds after you save or delete an event, so saving an event with guests needs `--yes`, and deleting any event needs `--yes`. When changing an event, `--guest` replaces the whole guest list.
+- **View-only calendars:** check the **Can edit** column in `mail calendars list` to see which calendars you can change. Some shared calendars also do not allow inviting guests (shown in `mail calendars list --json`).
+- **Invitations from other people:** you cannot edit them. Deleting an invitation declines it (answers No).
 
 #### Repeating events
 
-Use `--repeat` with `daily`, `weekly`, `monthly`, `yearly`, or a rule such as `"FREQ=WEEKLY;BYDAY=MO,WE;COUNT=10"`. `--repeat none` stops it repeating.
+To make an event repeat, add `--repeat` with `daily`, `weekly`, `monthly` or `yearly`. Use `--repeat none` to stop it repeating. For other patterns, such as every Monday and Wednesday, see `--repeat` in `postie mail calendars events save --help`.
 
-A repeating event appears in the list once for each date. To open one date, copy its original start. To change or delete a repeating event, also say which dates you mean:
+A repeating event appears in the list once for each date. To open one date, pass its original start time with `--original-start`. To change or delete a repeating event, also choose which dates to affect with `--scope`:
 
 ```bash
 postie mail calendars events get EVENT_ID --original-start 2026-12-07T09:30
@@ -142,11 +142,11 @@ postie mail calendars events save --id EVENT_ID --original-start 2026-12-07T09:3
 postie mail calendars events delete EVENT_ID --original-start 2026-12-07T09:30 --scope this --yes
 ```
 
-| `--scope` | Changes |
+| Choice (`--scope`) | What changes |
 | --- | --- |
 | `this` | Only that date |
 | `following` | That date and later ones |
-| `all` | Every date. `--original-start` is optional |
+| `all` | Every date (`--original-start` is optional) |
 
 ## Dispatch files
 

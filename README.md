@@ -1,6 +1,6 @@
 # Postie CLI
 
-Command-line interface (`postie`) for the Postie `/v1` API (Mail, contacts, calendars and Dispatch).
+Use `postie` in your terminal to read and send Mail, manage contacts and calendars, and work with Dispatch files.
 
 ## Install
 
@@ -11,7 +11,7 @@ npm install -g postie-cli
 postie --version
 ```
 
-See [apps/cli/README.md](./apps/cli/README.md) for other install options (`npx`, `pnpm`, `bun`, project install), authentication, Mail and Dispatch usage.
+See [apps/cli/README.md](./apps/cli/README.md) for other install options (`npx`, `pnpm`, `bun`, project install), signing in, and how to use Mail, contacts, calendars and Dispatch.
 
 ## Documentation
 
