@@ -2,6 +2,15 @@
 
 What changed in each version of `postie`, newest first. The [README](README.md) describes how everything works today.
 
+## 1.1.0
+
+See your contacts and calendars from the terminal.
+
+- New `postie mail contacts list` and `postie mail contacts get` show the contacts saved in a mailbox.
+- New `postie mail calendars list` shows your calendars, and those shared with you or your groups.
+- New `postie mail calendars events list` shows what is on between two dates (the next seven days by default), and `postie mail calendars events get` shows one event.
+- `postie schema` shows `null` as the CLI command of an API operation that has none.
+
 ## 1.0.3
 
 - `postie auth login` now opens Postie's account chooser (`/cli/sign-in`) before the device code screen so you can see and pick which account you are signing in to, or sign in to another account. Custom non-`api.` hosts continue to open the WorkOS verification URL directly.

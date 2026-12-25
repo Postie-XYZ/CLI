@@ -249,6 +249,139 @@ export const API_OPERATIONS = [
     "summary": "Retry a failed outbound message in place."
   },
   {
+    "operationId": "listContacts",
+    "method": "GET",
+    "path": "/v1/workspaces/{workspaceId}/mail/mailboxes/{mailboxId}/contacts",
+    "permission": "contacts:read",
+    "summary": "List the saved contacts in a mailbox, by name."
+  },
+  {
+    "operationId": "createContact",
+    "method": "POST",
+    "path": "/v1/workspaces/{workspaceId}/mail/mailboxes/{mailboxId}/contacts",
+    "permission": "contacts:write",
+    "summary": "Save a new contact."
+  },
+  {
+    "operationId": "getContact",
+    "method": "GET",
+    "path": "/v1/workspaces/{workspaceId}/mail/mailboxes/{mailboxId}/contacts/{contactId}",
+    "permission": "contacts:read",
+    "summary": "Read one saved contact."
+  },
+  {
+    "operationId": "getContactBatch",
+    "method": "POST",
+    "path": "/v1/workspaces/{workspaceId}/mail/mailboxes/{mailboxId}/contacts/batch",
+    "permission": "contacts:read",
+    "summary": "Read up to 200 saved contacts at once."
+  },
+  {
+    "operationId": "getContactBook",
+    "method": "GET",
+    "path": "/v1/workspaces/{workspaceId}/mail/mailboxes/{mailboxId}/contact-book",
+    "permission": "contacts:read",
+    "summary": "Check whether a mailbox's contacts have changed."
+  },
+  {
+    "operationId": "listContactChanges",
+    "method": "GET",
+    "path": "/v1/workspaces/{workspaceId}/mail/mailboxes/{mailboxId}/contact-book/changes",
+    "permission": "contacts:read",
+    "summary": "List contacts added, edited or deleted since a sync token."
+  },
+  {
+    "operationId": "getContactCards",
+    "method": "POST",
+    "path": "/v1/workspaces/{workspaceId}/mail/mailboxes/{mailboxId}/contacts/cards",
+    "permission": "contacts:read",
+    "summary": "Read the original cards of contacts saved by contacts apps."
+  },
+  {
+    "operationId": "updateContact",
+    "method": "POST",
+    "path": "/v1/workspaces/{workspaceId}/mail/mailboxes/{mailboxId}/contacts/{contactId}/update",
+    "permission": "contacts:write",
+    "summary": "Change a saved contact."
+  },
+  {
+    "operationId": "deleteContact",
+    "method": "POST",
+    "path": "/v1/workspaces/{workspaceId}/mail/mailboxes/{mailboxId}/contacts/{contactId}/delete",
+    "permission": "contacts:write",
+    "summary": "Delete a saved contact."
+  },
+  {
+    "operationId": "listCalendars",
+    "method": "GET",
+    "path": "/v1/workspaces/{workspaceId}/calendars",
+    "permission": "calendar:read",
+    "summary": "List every calendar the person can see."
+  },
+  {
+    "operationId": "listCalendarEvents",
+    "method": "GET",
+    "path": "/v1/workspaces/{workspaceId}/calendar-events",
+    "permission": "calendar:read",
+    "summary": "List what is on between two dates."
+  },
+  {
+    "operationId": "createCalendarEvent",
+    "method": "POST",
+    "path": "/v1/workspaces/{workspaceId}/calendar-events",
+    "permission": "calendar:write",
+    "summary": "Add an event to a calendar."
+  },
+  {
+    "operationId": "getCalendarEvent",
+    "method": "GET",
+    "path": "/v1/workspaces/{workspaceId}/calendar-events/{eventId}",
+    "permission": "calendar:read",
+    "summary": "Read one event."
+  },
+  {
+    "operationId": "updateCalendarEvent",
+    "method": "POST",
+    "path": "/v1/workspaces/{workspaceId}/calendar-events/{eventId}/update",
+    "permission": "calendar:write",
+    "summary": "Change an event, or some dates of a repeating one."
+  },
+  {
+    "operationId": "deleteCalendarEvent",
+    "method": "POST",
+    "path": "/v1/workspaces/{workspaceId}/calendar-events/{eventId}/delete",
+    "permission": "calendar:write",
+    "summary": "Delete an event, or some dates of a repeating one."
+  },
+  {
+    "operationId": "listCalendarChanges",
+    "method": "GET",
+    "path": "/v1/workspaces/{workspaceId}/calendars/{calendarId}/changes",
+    "permission": "calendar:read",
+    "summary": "List events added, changed or deleted since a sync token."
+  },
+  {
+    "operationId": "getCalendarFiles",
+    "method": "POST",
+    "path": "/v1/workspaces/{workspaceId}/calendars/{calendarId}/files/batch",
+    "permission": "calendar:read",
+    "summary": "Read up to 200 events at once as iCalendar files."
+  },
+  {
+    "operationId": "saveCalendarFile",
+    "method": "POST",
+    "path": "/v1/workspaces/{workspaceId}/calendars/{calendarId}/files/save",
+    "permission": "calendar:write",
+    "summary": "Save an event from an iCalendar file."
+  },
+  {
+    "operationId": "deleteCalendarFile",
+    "method": "POST",
+    "path": "/v1/workspaces/{workspaceId}/calendars/{calendarId}/files/delete",
+    "permission": "calendar:write",
+    "summary": "Delete an event by its file name."
+  },
+  {
     "operationId": "listDispatchSpaces",
     "method": "GET",
     "path": "/v1/workspaces/{workspaceId}/dispatch/spaces",
@@ -429,5 +562,20 @@ export const SCHEMA_FIELDS = {
     "sha256",
     "path",
     "sharedWithMe"
+  ],
+  "Contact": [
+    "id",
+    "fileName",
+    "revision",
+    "updatedAt",
+    "name",
+    "firstName",
+    "lastName",
+    "company",
+    "notes",
+    "tags",
+    "emails",
+    "phones",
+    "customFields"
   ]
 } as const

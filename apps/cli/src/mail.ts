@@ -8,6 +8,8 @@ import type { ResolvedAuth } from '@postie-internal/client/profiles'
 import { CliError, EXIT_CODES, invalidInput } from '@postie-internal/cli-common/errors'
 import { writeSuccess, type CliIo, type OutputMode } from '@postie-internal/cli-common/output'
 import { quote, clean } from '@postie-internal/cli-common/terminal'
+import { CALENDAR_COMMANDS, runCalendarCommand } from './calendars.ts'
+import { CONTACT_COMMANDS, runContactCommand } from './contacts.ts'
 import { define, type CommandSpec } from './definition.ts'
 import { Blocked, previewSend } from './preview.ts'
 import type { ListReader } from './lists.ts'
@@ -49,6 +51,8 @@ export const MAIL_COMMANDS = {
   previewCompose: define({ command: 'mail send', operationId: 'previewCompose', summary: 'Preview with --dry-run or send with --yes and retry protection.', required: ['yes', 'mailbox', 'from'], optional: ['to', 'cc', 'bcc', 'subject', 'body', 'body-file', 'body-html', 'body-html-file', 'reply-to', 'forward-of', 'forward-source-mailbox', 'quote-include-attachments', 'draft-id', 'draft-version', 'attach', 'signature', 'plain', 'operation-id', 'immediate'] }),
   getSendStatus: define({ command: 'mail deliveries get', operationId: 'getSendStatus', summary: 'Show what happened to a send: waiting, delivered or failed.', args: ['operationId'] }),
   cancelPendingSend: define({ command: 'mail deliveries cancel', operationId: 'cancelPendingSend', summary: 'Stop a send during its undo window, before it goes out.', args: ['operationId'] }),
+  ...CONTACT_COMMANDS,
+  ...CALENDAR_COMMANDS,
 } satisfies Record<string, CommandSpec>
 
 export interface MailCommandContext {
@@ -210,6 +214,9 @@ export async function runMailCommand(ctx: MailCommandContext): Promise<number | 
       writeSuccess(io, mode, { data: res.data, requestId: res.requestId })
       return EXIT_CODES.ok
     }
+
+    if (mCmd === 'contacts') return await runContactCommand(ctx)
+    if (mCmd === 'calendars') return await runCalendarCommand(ctx)
 
     // --- Mailboxes & reads ---
     if (mCmd === 'mailboxes' && mSub === 'list') {

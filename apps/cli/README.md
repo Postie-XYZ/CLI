@@ -1,6 +1,6 @@
 # Postie CLI
 
-Use `postie` in your terminal to read and send Mail and manage Dispatch files. You can preview a send, upload or share link before committing to it.
+Use `postie` in your terminal to read and send Mail, see your contacts and calendars, and manage Dispatch files. You can preview a send, upload or share link before committing to it.
 
 [Get started](#get-started) · [Mail](#mail) · [Dispatch](#dispatch-files) · [Troubleshooting](#troubleshooting) · [Help](#help) · [Profiles](#authentication-and-profiles) · [Scripts and agents](#scripts-and-agents) · [Command reference](#command-reference)
 
@@ -82,6 +82,31 @@ These options work with `mail send` and `mail drafts save`.
 | A multiline message | `--body-file message.txt` or `--body-file -` for stdin. Preserves text as-is; inline `--body` converts literal `\n` and `\r\n` to line breaks. |
 | Plain text only | Add `--plain`. |
 | Your own HTML | `--body-html` or `--body-html-file` with a path or `-`. |
+
+### Look up a contact
+
+Each mailbox has its own saved contacts, listed by name. Contacts are read-only here.
+
+```bash
+postie mail contacts list --mailbox me@example.com
+postie mail contacts get CONTACT_ID --mailbox me@example.com
+```
+
+### See what is on
+
+Calendars belong to you rather than to a mailbox, so these commands do not take `--mailbox`. They cover your own calendars and those shared with you or your groups. Calendars are read-only here.
+
+```bash
+postie mail calendars list
+postie mail calendars events list
+postie mail calendars events list --from 2026-12-01 --to 2026-12-31 --calendar CALENDAR_ID
+postie mail calendars events get EVENT_ID
+```
+
+- **Dates:** `--from` and `--to` take `today`, `tomorrow`, `yesterday` or a date. Both days are included, up to 100 days in all. Without them you see the next seven days.
+- **Times** are in each event's own time zone, shown beside them.
+- **Repeating events** appear once for each date. To open one date, copy its original start: `postie mail calendars events get EVENT_ID --original-start 2026-12-07T09:30`.
+- **Access:** calendars need `postie auth login`. API keys cannot be given access to them.
 
 ## Dispatch files
 
@@ -180,7 +205,7 @@ Completion uses local command definitions, never queries your account and does n
 
 | Mode | Best for | Access scope | Setup |
 | --- | --- | --- | --- |
-| **API key** | Scripts, CI, servers and scoped agents | One workspace, chosen mailboxes and permissions (Mail `Read` / `Write` / `Send`; Dispatch `Read` / `Add` / `Remove` / `Share files`) | `POSTIE_API_TOKEN` or `postie auth import --token-stdin` |
+| **API key** | Scripts, CI, servers and scoped agents | One workspace, chosen mailboxes and permissions (Mail `Read` / `Write` / `Send`; Contacts `Read`; Dispatch `Read` / `Add` / `Remove` / `Share files`) | `POSTIE_API_TOKEN` or `postie auth import --token-stdin` |
 | **Interactive sign-in** | Your laptop or terminal | Your account across all workspaces, using your normal sign-in method | `postie auth login` |
 
 ### Credential precedence
@@ -316,8 +341,8 @@ postie mail mailboxes list --fields id,address,addresses --jsonl
 ```
 
 - `--fields` selects top-level fields in the order given (see `--help --json` for `selectableFields`).
-- `--mailbox` accepts a mailbox ID, primary address or active alias (address lookup needs `mail:read`).
-- Messages, workspaces and Dispatch lists return one page by default. Use `--limit` for page size, `--all` to follow pages and `--max-items N` to cap the total.
+- `--mailbox` accepts a mailbox ID, primary address or active alias. Address lookup needs `mail:read`, or `contacts:read` for contacts.
+- Messages, contacts, workspaces and Dispatch lists return one page by default. Use `--limit` for page size, `--all` to follow pages and `--max-items N` to cap the total.
 - Collected output stops above 10,000 items or 16 MiB of JSON. For larger exports, use `--jsonl --all`.
 
 #### Continuing a list

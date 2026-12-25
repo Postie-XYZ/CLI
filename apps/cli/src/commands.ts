@@ -39,11 +39,23 @@ export function cliVersion(): string {
   return typeof __POSTIE_CLI_VERSION__ === 'string' ? __POSTIE_CLI_VERSION__ : '0.9.0'
 }
 
+/** /v1 operations with no command of their own. */
+export const OPERATIONS_WITHOUT_COMMAND = [
+  // `auth logout` signs out.
+  'signOut',
+  // For apps that keep their own copy of a contact book or calendar.
+  'getContactBatch', 'getContactCards', 'getContactBook', 'listContactChanges',
+  'listCalendarChanges', 'getCalendarFiles', 'saveCalendarFile', 'deleteCalendarFile',
+  // Contacts and calendars are read-only in this CLI.
+  'createContact', 'updateContact', 'deleteContact',
+  'createCalendarEvent', 'updateCalendarEvent', 'deleteCalendarEvent',
+] as const satisfies readonly ApiOperationId[]
+
 /**
- * Single source of truth mapping every non-session /v1 API operation to its CLI command.
+ * Single source of truth mapping every other /v1 API operation to its CLI command.
  * Tested by `tests/cli-contract.test.ts` so the CLI and API contract cannot drift.
  */
-export const OPERATION_COMMANDS: Record<Exclude<ApiOperationId, 'signOut'>, CommandSpec> = {
+export const OPERATION_COMMANDS: Record<Exclude<ApiOperationId, (typeof OPERATIONS_WITHOUT_COMMAND)[number]>, CommandSpec> = {
   // `doctor` checks the server first, and `auth status` shows the caller.
   getHealth: define({ command: 'doctor', operationId: 'getHealth', summary: 'Check configuration, sign-in, workspace and product access without printing private data.' }),
   getMe: define({ command: 'auth status', operationId: 'getMe', summary: 'Show the active sign-in and who the server sees as the caller.' }),
@@ -763,7 +775,7 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
         path: op.path,
         permission: op.permission,
         summary: op.summary,
-        cliCommand: op.operationId === 'signOut' ? null : OPERATION_COMMANDS[op.operationId].command,
+        cliCommand: (OPERATION_COMMANDS as Partial<Record<ApiOperationId, CommandSpec>>)[op.operationId]?.command ?? null,
       }))
       // Preserve the configured server when possible. Offline discovery also
       // works with a damaged profile file, without renewing a session.
@@ -874,7 +886,7 @@ export async function runCli(argv: readonly string[], options: RunCliOptions = {
       const path = await wsPath('/mail/mailboxes')
       type Mailbox = { id: string; address: string | null; addresses: string[] }
       const result = await client.requestJson<Mailbox[]>({ method: 'GET', path }).catch(error => {
-        if (error instanceof CliError && error.code === 'forbidden')
+        if (error instanceof CliError && error.code === 'forbidden' && operation.conditionalPermissions?.mailboxAddress)
           error.message += ' Address lookup needs mail:read. Pass a mailbox ID instead.'
         throw error
       })

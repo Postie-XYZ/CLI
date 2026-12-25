@@ -45,6 +45,7 @@ const listFields = {
   Mailbox: schemaKeys('Mailbox'),
   Workspace: schemaKeys('Workspace'),
   DispatchItem: schemaKeys('DispatchItem'),
+  Contact: schemaKeys('Contact'),
 }
 
 const generated = `// Generated from contracts/openapi.v1.json by scripts/generate-contract.mjs.
